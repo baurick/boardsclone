@@ -263,6 +263,7 @@ void setup()
     xiaoSetup();                        // GPS2 port, Serial2: XIAO ESP32 (zXiao.ino) or second F9P (zDualF9P.ino)
 
     autosteerSetup();                   // ADS1115 (WAS), steer settings from the EEPROM (Autosteer.ino)
+    rateSetup();                        // rate control pins and settings (RateControl.ino)
     EthernetStart();
     webSetup();                         // web page on port 80 (zWeb.ino)
     otaSetup();                         // a previous firmware kept in the flash? one [boot] line (zOTA.ino)
@@ -475,6 +476,7 @@ void loop()
     if (Autosteer_running) autosteerLoop();
     else ReceiveUdp();
     implementWorkPoll();                          // an implement's GPS: its WORK input, taken when steady (zImplement.ino)
+    rateLoop();                                   // rate control (RateControl.ino)
 
     // the machine module's PGNs on UDP 9999, for the web page's Machine tab (zMachine.ino)
     loopAt(15);

@@ -1489,6 +1489,148 @@ static void apiNotePost(Client& c, const char* body)
     apiNoteGet(c);
 }
 
+// ---------------------------------------------------------------- rate control (RateControl.ino)
+// GET /rate: its own small page. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki= (any of them).
+static const char RATE_PAGE[] PROGMEM =
+"<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+"<meta name=color-scheme content='dark light'><title>Rate</title><style>"
+"*{box-sizing:border-box}"
+":root{color-scheme:dark;--bg:#121511;--card:#1b1f1a;--ink:#e7ebe3;--mute:#9aa395;--line:#2e352b;--ok:#66bb6a;--bad:#ef5350;--acc:#8cc068;--accInk:#10140f;--soft:#232a21}"
+"@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f4ef;--card:#fff;--ink:#1c2318;--mute:#5f6b5a;--line:#d4dbcf;--ok:#2e7d32;--bad:#c62828;--acc:#4c7d2a;--accInk:#fff;--soft:#e9eee5}}"
+"body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"
+"header{display:flex;align-items:center;gap:10px;padding:2px 16px;min-height:48px;background:var(--card);border-bottom:1px solid var(--line)}"
+"header h1{font-size:16px;margin:0;font-weight:650}"
+".dot{width:11px;height:11px;border-radius:50%;background:var(--bad)}.dot.on{background:var(--ok)}"
+"nav{display:flex;gap:6px;padding:4px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line)}"
+"nav a{border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:44px;padding:11px 14px;font-size:14px;text-decoration:none;white-space:nowrap}"
+"nav a.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}"
+"main{padding:10px 12px 12px;max-width:1400px;margin:0 auto}"
+".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;align-items:start}"
+".card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}"
+".card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 8px;font-weight:650}"
+".big{font-size:44px;font-weight:700;line-height:1.1}.mute{color:var(--mute)}"
+".row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}"
+"button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;min-height:84px;font:inherit;font-size:30px;font-weight:700;cursor:pointer;touch-action:manipulation}"
+"button.act{border:0;background:var(--acc);color:var(--accInk)}button.off{border-color:var(--bad);color:var(--bad);background:transparent}"
+"button:active{opacity:.6}button.sm{min-height:56px;font-size:18px;grid-column:1/-1}"
+"dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600}"
+".ok{color:var(--ok)}.bad{color:var(--bad)}"
+"label{display:block;color:var(--mute);margin:8px 0 2px}"
+"input{font:inherit;font-size:20px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}"
+"details.card summary{cursor:pointer;color:var(--mute);font-size:13.5px}"
+".hide{display:none}#cv{display:block;width:100%;height:calc(100vh - 330px);min-height:200px;background:var(--soft);border-radius:8px}"
+".lg{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}"
+".row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0 0}.row3 button{min-height:64px;font-size:20px}"
+"</style></head><body>"
+"<header><span class=dot id=dot></span><h1>Nitrogen rate control</h1></header>"
+"<nav><a href='/'>Status</a><a id=tr class=on href='#' onclick='return tab(0)'>Rate</a><a id=tm href='#' onclick='return tab(1)'>Map</a></nav><main><div id=vr><div class=grid>"
+"<div class=card><h2>Target rate</h2>"
+"<div><span class=big id=gpa>-</span> <span class=mute>gal/ac</span></div>"
+"<div class=row><button onclick='adj(-1)'>-1</button><button onclick='adj(1)'>+1</button>"
+"<button onclick='adj(-5)'>-5</button><button onclick='adj(5)'>+5</button></div>"
+"<div class=row><button class=act onclick='en(1)'>System ON</button><button class=off onclick='en(0)'>System OFF</button></div></div>"
+"<div class=card><h2>Status</h2><dl><dt>System<dd id=en><dt>Pump<dd id=m><dt>AOG link<dd id=aog>"
+"<dt>Speed<dd><span id=mph></span> mph<dt>Flow target<dd><span id=tg></span> gpm"
+"<dt>Flow actual<dd><span id=fl></span> gpm<dt>Applied<dd><span id=ap></span> gal/ac"
+"<dt>Pressure<dd><span id=ps></span> psi<dt>Valve drive<dd><span id=du></span> %</dl></div>"
+"<div class=card><h2>Calibration</h2><label>Pulses/gal</label><input id=k inputmode=decimal>"
+"<label>Kp</label><input id=kp inputmode=decimal><label>Ki</label><input id=ki inputmode=decimal>"
+"<div class=row><button class='act sm' onclick='cal()'>Save</button></div></div>"
+"</div><div style=height:10px></div>"
+"<details class=card><summary><b>How to calibrate</b></summary><ol>"
+"<li><b>Flow meter (Pulses/gal):</b> use water with lines connected. Run the pump into a bucket at steady flow, "
+"time it and measure the gallons caught. "
+"New Pulses/gal = old Pulses/gal x (Flow actual shown / true flow). True flow = gal caught / minutes timed. "
+"Repeat until Flow actual matches the bucket within 2%. Many meters print a K-factor; use it as the start.</li>"
+"<li><b>Speed check:</b> confirm Speed matches the tractor and AOG link says ok.</li>"
+"<li><b>Rate check:</b> set Target, drive or fake speed, and confirm Applied is near Target. "
+"Catch the output of all 6 rows for 1 min and compare with Flow target.</li>"
+"<li><b>Tune Kp/Ki:</b> Kp reacts fast; raise until Valve drive just starts to hunt, then drop 30%. "
+"Ki removes the steady error; raise slowly. Defaults Kp 0.8, Ki 0.4. Press Save.</li>"
+"<li><b>Pressure:</b> check psi against a gauge; adjust RC_PRESS_DIV in code if off.</li>"
+"<li>Recheck Pulses/gal with UAN, since it is thicker than water (about 1.28 specific gravity); "
+"turbine meters read a few % off.</li></ol></details></div>"
+"<div id=vm class=hide><div class=card><h2>Applied nitrogen map</h2><canvas id=cv></canvas>"
+"<div class=lg><span><i style=background:#42a5f5></i>lowest rate</span><span><i style=background:#66bb6a></i>middle</span>"
+"<span><i style=background:#ef5350></i>highest rate</span><span id=mn></span></div>"
+"<div class=row3><button onclick='csv()'>Save CSV</button><button onclick='gj()'>Save GeoJSON</button><button id=bc class=off onclick='clr()'>Clear</button></div></div></div>"
+"<script>var g=10;function $(i){return document.getElementById(i)}"
+"function q(b){fetch('/api/rate',b?{method:'POST',body:b}:{}).then(r=>r.json()).then(s)}"
+"var P=[],cur=null,dz=0,ct=0;try{P=JSON.parse(localStorage.getItem('nmap')||'[]').map(function(p){return p.length>5?[p[0],p[1],p[2],p[3],p[5]]:p})}catch(e){}"
+"function sv(){try{localStorage.setItem('nmap',JSON.stringify(P));dz=0}catch(e){$('mn').textContent='Storage full: save the file, then clear'}}"
+"function rec(d){if(!d.fix||!d.lat)return;cur=[d.lat,d.lon];if(!d.m||d.ap<=0)return;var n=P.length;"
+"if(n){var l=P[n-1],dy=(d.lat-l[1])*111195,dx=(d.lon-l[2])*111195*Math.cos(d.lat*Math.PI/180);if(dx*dx+dy*dy<4)return}"
+"P.push([Math.round(Date.now()/1000),d.lat,d.lon,d.ap,d.mph]);if(++dz>=10)sv();if(!$('vm').className)draw()}"
+"function draw(){var c=$('cv'),w=c.clientWidth,h=c.clientHeight,r=window.devicePixelRatio||1,x;c.width=w*r;c.height=h*r;x=c.getContext('2d');x.scale(r,r);"
+"if(!P.length){$('mn').textContent='';x.fillStyle='#888';x.font='18px sans-serif';x.fillText('No points yet: drive with the pump running',20,40);return}"
+"var a=P.slice();if(cur)a.push([0,cur[0],cur[1]]);var la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9,sum=0;"
+"a.forEach(function(p){la0=Math.min(la0,p[1]);la1=Math.max(la1,p[1]);lo0=Math.min(lo0,p[2]);lo1=Math.max(lo1,p[2])});"
+"var r0=1e9,r1=-1e9;P.forEach(function(p){sum+=p[3];r0=Math.min(r0,p[3]);r1=Math.max(r1,p[3])});var m=(la0+la1)/2,n=(lo0+lo1)/2,k=Math.cos(m*Math.PI/180),"
+"sc=Math.min((w-40)/Math.max((lo1-lo0)*k,2e-5),(h-40)/Math.max(la1-la0,2e-5));"
+"function X(v){return w/2+(v-n)*k*sc}function Y(v){return h/2-(v-m)*sc}"
+"P.forEach(function(p){var q=r1>r0?(p[3]-r0)/(r1-r0):.5;x.fillStyle=q<.33?'#42a5f5':q>.66?'#ef5350':'#66bb6a';x.beginPath();x.arc(X(p[2]),Y(p[1]),4,0,7);x.fill()});"
+"if(cur){x.strokeStyle='#888';x.lineWidth=3;x.beginPath();x.arc(X(cur[1]),Y(cur[0]),9,0,7);x.stroke()}"
+"$('mn').textContent=P.length+' points, '+r0.toFixed(1)+' to '+r1.toFixed(1)+' gal/ac, average '+(sum/P.length).toFixed(1)}"
+"function tab(m){$('vr').className=m?'hide':'';$('vm').className=m?'':'hide';$('tr').className=m?'':'on';$('tm').className=m?'on':'';if(m)draw();return false}"
+"function dl(f,t,v){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:t}));a.download=f;document.body.appendChild(a);a.click();a.remove()}"
+"function fn(e){return 'nitrogen-applied-'+new Date().toISOString().slice(0,10)+'.'+e}function iso(p){return new Date(p[0]*1000).toISOString()}"
+"function csv(){var t='time_utc,lat,lon,applied_gal_ac,speed_mph\\r\\n';P.forEach(function(p){t+=iso(p)+','+p[1].toFixed(7)+','+p[2].toFixed(7)+','+p[3]+','+p[4]+'\\r\\n'});dl(fn('csv'),'text/csv',t)}"
+"function gj(){dl(fn('geojson'),'application/geo+json',JSON.stringify({type:'FeatureCollection',features:P.map(function(p){"
+"return{type:'Feature',geometry:{type:'Point',coordinates:[p[2],p[1]]},properties:{time:iso(p),applied_gal_ac:p[3],speed_mph:p[4]}}})}))}"
+"function clr(){var b=$('bc');if(!ct){b.textContent='Tap again to clear';ct=setTimeout(function(){ct=0;b.textContent='Clear'},4000);return}"
+"clearTimeout(ct);ct=0;b.textContent='Clear';P=[];sv();draw()}"
+"addEventListener('pagehide',sv);addEventListener('resize',function(){if(!$('vm').className)draw()});"
+"function s(d){if(!d.ok)return;rec(d);g=d.gpa;$('gpa').textContent=d.gpa.toFixed(1);"
+"$('en').textContent=d.en?'ON':'OFF';$('en').className=d.en?'ok':'bad';$('dot').className=d.aog?'dot on':'dot';"
+"$('m').textContent=d.m?'RUNNING':'off';$('aog').textContent=d.aog?'ok':'NO DATA';"
+"$('mph').textContent=d.mph.toFixed(1);$('tg').textContent=d.tg.toFixed(2);"
+"$('fl').textContent=d.fl.toFixed(2);$('ap').textContent=d.ap.toFixed(1);"
+"$('ps').textContent=d.ps.toFixed(0);$('du').textContent=d.du.toFixed(0);"
+"if(!window.f){window.f=1;$('k').value=d.k;$('kp').value=d.kp;$('ki').value=d.ki}}"
+"function adj(x){q('rate='+(g+x))}function en(v){q('en='+v)}"
+"function cal(){q('k='+$('k').value+'&kp='+$('kp').value+'&ki='+$('ki').value)}"
+"setInterval(()=>q(),500);q()</script></main></body></html>";
+
+static void webSendRatePage(Client& c)
+{
+    char h[160];
+    const size_t len = strlen(RATE_PAGE);
+    const int hn = snprintf(h, sizeof(h), "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %u\r\n"
+                                          "Cache-Control: no-store\r\nConnection: close\r\n\r\n", (unsigned)len);
+    if (!webWrite(c, h, hn)) return;
+    webTxStart(RATE_PAGE, len);
+}
+
+static void apiRateGet(Client& c)
+{
+    size_t n = rcStatusJson(webBuf, sizeof(webBuf));
+    // position for the applied map (kept on the tablet by the page)
+    if (n > 0 && n < sizeof(webBuf) - 80 && webBuf[n - 1] == '}')
+    {
+        const bool fix = fixQuality[0] != '\0' && fixQuality[0] != '0' && latitude[0] != '\0' && longitude[0] != '\0';
+        snprintf(webBuf + n - 1, sizeof(webBuf) - (n - 1), ",\"fix\":%d,\"lat\":%.7f,\"lon\":%.7f}",
+                 fix ? 1 : 0, fix ? nmeaToDeg(latitude, latNS[0]) : 0.0, fix ? nmeaToDeg(longitude, lonEW[0]) : 0.0);
+    }
+    webSendJson(c, 200, webBuf);
+}
+
+static void apiRatePost(Client& c, const char* body)
+{
+    const char* names[5] = { "rate", "en", "k", "kp", "ki" };
+    float v[5];
+    char t[24];
+    for (int i = 0; i < 5; i++)
+    {
+        double d;
+        v[i] = NAN;
+        if (!formValue(body, names[i], t, sizeof(t))) continue;
+        if (!parseNumStrict(t, d)) { webSendError(c, 400, "rate control: a number was expected"); return; }
+        v[i] = (float)d;
+    }
+    rcApply(v[0], v[1], v[2], v[3], v[4]);
+    apiRateGet(c);
+}
+
 static void webDispatch()
 {
     webReqN++;
@@ -1500,6 +1642,9 @@ static void webDispatch()
         webSendError(c, 409, "the receiver bridge is on (GPS tab): stop it first");
     else if (get  && (!strcmp(rq.path, "/") || !strcmp(rq.path, "/index.html")))
         webSendPage(c);
+    else if (get  && !strcmp(rq.path, "/rate"))         webSendRatePage(c);      // rate control (RateControl.ino)
+    else if (get  && !strcmp(rq.path, "/api/rate"))     apiRateGet(c);
+    else if (post && !strcmp(rq.path, "/api/rate"))     apiRatePost(c, body);
     else if (get  && !strcmp(rq.path, "/api/status"))   apiStatus(c);
     else if (get  && !strcmp(rq.path, "/api/log"))      apiLog(c);
     else if (get  && !strcmp(rq.path, "/api/settings")) apiSettingsGet(c);

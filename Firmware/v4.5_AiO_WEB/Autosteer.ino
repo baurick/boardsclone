@@ -65,13 +65,13 @@
 //Connect ground only for cytron, Connect Ground and +5v for IBT2
 
 //Dir1 for Cytron Dir, Both L and R enable for IBT2
-#define DIR1_RL_ENABLE  4
+#define DIR1_RL_ENABLE  44   // RateControl: was 4 (rate valve DIR); 44 is an unused pad, Keya steers over CAN
 
 //PWM1 for Cytron PWM, Left PWM for IBT2
-#define PWM1_LPWM  2
+#define PWM1_LPWM  42        // RateControl: was 2 (rate valve PWM)
 
 //Not Connected for Cytron, Right PWM for IBT2
-#define PWM2_RPWM  3
+#define PWM2_RPWM  43        // RateControl: was 3 (pump on/off)
 
 //--------------------------- Switch Input Pins ------------------------
 #define STEERSW_PIN 32
@@ -338,7 +338,7 @@ void autosteerSetup()
 
 	// Disable digital inputs for analog input pins
 	pinMode(CURRENT_SENSOR_PIN, INPUT_DISABLE);
-	pinMode(PRESSURE_SENSOR_PIN, INPUT_DISABLE);
+	// RateControl: A10 is the rate pressure sensor; the steering code never reads or configures it
 
 	//set up communication
 	Wire1.end();
@@ -367,6 +367,7 @@ void autosteerSetup()
 		EEPROM.get(40, steerConfig);
 		EEPROM.get(60, networkAddress);
 		steerStoredCheck();                // AiO_WEB: a damaged EEPROM gives the defaults, not full lock
+		steerConfig.PressureSensor = 0;    // RateControl: A10 is not a steering kickout sensor
 	}
 
 	steerSettingsInit();
@@ -606,7 +607,7 @@ void autosteerLoop()
 
 		// the value for the web page (zSafety.ino): the kickout sensor, or else the pressure input
 		if (steerConfig.PressureSensor || steerConfig.CurrentSensor) sensorViewNote(sensorReading);
-		else sensorViewNote(pressureFiltered((float)analogRead(PRESSURE_SENSOR_PIN) * 0.25f));
+		else sensorViewNote(pressureFiltered(0));   // RateControl: A10 is not read here
 		// AiO_WEB: at its limit with autosteer off: it can never come on, said when the program asks (zSafety.ino)
 		kickRestNote((steerConfig.PressureSensor || (steerConfig.CurrentSensor && !isKeya)) && sensorReading >= steerConfig.PulseCountMax);
 
@@ -1007,6 +1008,7 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 
 				//Bit 11
 				relay = autoSteerUdpData[11];
+				rcMarkAog();                 // RateControl.ino
 
 				//Bit 12
 				relayHi = autoSteerUdpData[12];
@@ -1159,7 +1161,7 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 				sett = autoSteerUdpData[8]; //setting1 - Danfoss valve etc
 
 				if (bitRead(sett, 0)) steerConfig.IsDanfoss = 1; else steerConfig.IsDanfoss = 0;
-				if (bitRead(sett, 1)) steerConfig.PressureSensor = 1; else steerConfig.PressureSensor = 0;
+				steerConfig.PressureSensor = 0;   // RateControl: ignore AOG's pressure sensor bit (A10 is the rate pressure sensor)
 				if (bitRead(sett, 2)) steerConfig.CurrentSensor = 1; else steerConfig.CurrentSensor = 0;
 				if (bitRead(sett, 3)) steerConfig.IsUseY_Axis = 1; else steerConfig.IsUseY_Axis = 0;
 
