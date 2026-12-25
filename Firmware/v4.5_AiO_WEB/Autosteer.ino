@@ -65,13 +65,13 @@
 //Connect ground only for cytron, Connect Ground and +5v for IBT2
 
 //Dir1 for Cytron Dir, Both L and R enable for IBT2
-#define DIR1_RL_ENABLE  44   // RateControl: was 4 (rate valve DIR); 44 is an unused pad, Keya steers over CAN
+uint8_t DIR1_RL_ENABLE = 4;  // RateControl: pin owner selects the standard pins or unused pads 42-44
 
 //PWM1 for Cytron PWM, Left PWM for IBT2
-#define PWM1_LPWM  42        // RateControl: was 2 (rate valve PWM)
+uint8_t PWM1_LPWM = 2;
 
 //Not Connected for Cytron, Right PWM for IBT2
-#define PWM2_RPWM  43        // RateControl: was 3 (pump on/off)
+uint8_t PWM2_RPWM = 3;
 
 //--------------------------- Switch Input Pins ------------------------
 #define STEERSW_PIN 32
@@ -250,6 +250,28 @@ void steerConfigInit()
 			pinMode(PWM2_RPWM, OUTPUT);
 		}
 	}
+
+	void autosteerOutputPinsSetup()
+	{
+		if (PWM_Frequency == 0)
+		{
+			analogWriteFrequency(PWM1_LPWM, 490);
+			analogWriteFrequency(PWM2_RPWM, 490);
+		}
+		else if (PWM_Frequency == 1)
+		{
+			analogWriteFrequency(PWM1_LPWM, 122);
+			analogWriteFrequency(PWM2_RPWM, 122);
+		}
+		else if (PWM_Frequency == 2)
+		{
+			analogWriteFrequency(PWM1_LPWM, 3921);
+			analogWriteFrequency(PWM2_RPWM, 3921);
+		}
+
+		// Keep pulled high and drag low to activate, noise free safe.
+		pinMode(DIR1_RL_ENABLE, OUTPUT);
+	}
 }
 
 void steerSettingsInit()
@@ -308,33 +330,11 @@ static void steerStoredCheck()
 
 void autosteerSetup()
 {
-	//PWM rate settings. Set them both the same!!!!
-	/*  PWM Frequency ->
-		 490hz (default) = 0
-		 122hz = 1
-		 3921hz = 2
-	*/
-	if (PWM_Frequency == 0)
-	{
-		analogWriteFrequency(PWM1_LPWM, 490);
-		analogWriteFrequency(PWM2_RPWM, 490);
-	}
-	else if (PWM_Frequency == 1)
-	{
-		analogWriteFrequency(PWM1_LPWM, 122);
-		analogWriteFrequency(PWM2_RPWM, 122);
-	}
-	else if (PWM_Frequency == 2)
-	{
-		analogWriteFrequency(PWM1_LPWM, 3921);
-		analogWriteFrequency(PWM2_RPWM, 3921);
-	}
-
 	//keep pulled high and drag low to activate, noise free safe
 	pinMode(WORKSW_PIN, INPUT_PULLUP);
 	pinMode(STEERSW_PIN, INPUT_PULLUP);
 	pinMode(REMOTE_PIN, INPUT_PULLUP);
-	pinMode(DIR1_RL_ENABLE, OUTPUT);
+	autosteerOutputPinsSetup();
 
 	// Disable digital inputs for analog input pins
 	pinMode(CURRENT_SENSOR_PIN, INPUT_DISABLE);

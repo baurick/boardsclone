@@ -208,11 +208,11 @@ void motorDrive(void)
 		// Cytron MD30C Driver Dir + PWM Signal
 		if (pwmDrive >= 0)
 		{
-			bitSet(PORTD, 4);  //set the correct direction
+			digitalWrite(DIR1_RL_ENABLE, HIGH);  // set the correct direction
 		}
 		else
 		{
-			bitClear(PORTD, 4);
+			digitalWrite(DIR1_RL_ENABLE, LOW);
 			pwmDrive = -1 * pwmDrive;
 		}
 

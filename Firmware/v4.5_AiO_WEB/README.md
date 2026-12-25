@@ -19,6 +19,7 @@ It is the official AgOpenGPS AiO v4 Teensy firmware (`AIO_v4_Firmware_Keya_CANBU
 | **Output to the program** | `$PAOGI` / `$PANDA` | the same, plus the standard sentence set AgOpenWeb reads (`GGA`, `VTG`, `THS`, `HPR`), chosen automatically from the program's hello. |
 | **Autosteer safety** | kickouts | WAS voltage check (broken wire = autosteer blocked), a Keya cut by its own current when the wheel is held, Keya heartbeat lost = autosteer off, outputs off at once on a crash or a watchdog restart, and the reason autosteer went off on the program's screen. |
 | **Steering settings** | fixed in the code | on the page: minimum and maximum speed, soft start, kickout delay (pressure or current sensor). The wheelbase comes from AgOpenWeb; its maximum wheel angle and minimum steering speed are shown. |
+| **Rate control** | none | six-row liquid nitrogen controller and a `/rate` page; pins 2/3/4 can be assigned to rate control or non-Keya steering ([details](#rate-control)). |
 | **Diagnostics** | serial prints | `[boot]` and `[status]` messages on the page, a diagnostic report file, why the Teensy last started (with the crash address), the longest loop time. |
 | **Network** | NativeEthernet as it comes | the network stack runs from the loop (a browser could crash the Teensy); 8 KB buffers. |
 | **XIAO ESP32 on the GPS2 port** | none | its own WiFi network and page: module status, messages, settings, update over WiFi; a [WiFi bridge](#wifi-bridge) for a tablet with no network cable. |
@@ -39,7 +40,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
-| 25 Dec 2026 | The Messages go to [AgOpenWeb's day log](#the-messages-in-agopenwebs-day-log) as they are written (UDP 9991): a whole day is kept there, not the last 60 lines. Both roles. Rates in Hz on the page and in the log (CAN, IMU, start direction test). |
+| 25 Dec 2026 | The Messages go to [AgOpenWeb's day log](#the-messages-in-agopenwebs-day-log) as they are written (UDP 9991): a whole day is kept there, not the last 60 lines. Both roles. Rates in Hz on the page and in the log. [Rate control](#rate-control): choose who owns pins 2/3/4. |
 | 24 Dec 2026 | Page: no text leaves its card any more. A long value (RTCM corrections, Connections, Machine module, Sprayer) now goes on to the next line ([radio corrections](#radio-corrections-for-an-implements-gps)). |
 | 23 Dec 2026 | [Start direction test](#start-direction-test): with a TM171 or an LSM6DSK320X, the IMU's accelerometer says at each start whether the tractor went forward or in reverse; two antennas say if it was right. It only measures, off by definition. |
 | 22 Dec 2026 | [Wheel IMU](#wheel-imu) can [steer instead of the WAS](#steering-by-it), off by default. [A tractor's own steering](#a-tractors-own-steering) through its CAN bus, 8 brands, off by default. [CAN tab](#can-tab): a recording. Tabs and cards show [only with something on them](#the-tabs). One antenna: [backing out first](#steering-by-it) works. |
@@ -1188,6 +1189,19 @@ With a steer switch left on it stays off until the switch has been off once.
 
 Other firmwares steer by a wheel IMU too (NikName227's and MarekJarczewwski's, with a drift typed in by hand). The official AiO 26
 firmware has only a design paper for it; what it has is a "virtual WAS" from the Keya's encoder and the GPS.
+
+## Rate control
+
+The six-row nitrogen rate controller is on the module's `/rate` page. It uses pin 2 for the valve PWM, pin 4 for
+direction, pin 3 for the pump, pin 38 for the flow meter and A10 for pressure.
+
+**Pin assignment** (saved in the EEPROM, change only with the tractor stopped and autosteer off):
+
+- **Rate control** assigns pins 2/3/4 to the controller. Non-Keya steering moves to pins 42/43/44. Those are unused
+  pads on the AiO v4.5 board: check they are wired to the steering driver before choosing this mode.
+- **Non-Keya steering** restores steering to pins 2/3/4 and turns the rate-control outputs off. Its target and
+  calibration remain saved.
+- Keya steering is on CAN and does not use the steering output pins.
 
 ## Autosteer safety
 

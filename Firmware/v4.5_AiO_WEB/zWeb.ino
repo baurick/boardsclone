@@ -1490,7 +1490,7 @@ static void apiNotePost(Client& c, const char* body)
 }
 
 // ---------------------------------------------------------------- rate control (RateControl.ino)
-// GET /rate: its own small page. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki= (any of them).
+// GET /rate: its own small page. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki=, pins= (optional).
 static const char RATE_PAGE[] PROGMEM =
 "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
 "<meta name=color-scheme content='dark light'><title>Rate</title><style>"
@@ -1529,6 +1529,9 @@ static const char RATE_PAGE[] PROGMEM =
 "<div class=row><button onclick='adj(-1)'>-1</button><button onclick='adj(1)'>+1</button>"
 "<button onclick='adj(-5)'>-5</button><button onclick='adj(5)'>+5</button></div>"
 "<div class=row><button class=act onclick='en(1)'>System ON</button><button class=off onclick='en(0)'>System OFF</button></div></div>"
+"<div class=card><h2>Pin assignment</h2><dl><dt>Pins 2/3/4<dd id=pinOwner>-</dd></dl>"
+"<div class=row><button class=sm onclick='pins(1)'>Rate control</button><button class=sm onclick='pins(0)'>Non-Keya steering</button></div>"
+"<p id=pinNote class=mute>Change pins only with the tractor stopped and autosteer off. Rate mode moves non-Keya steering to pads 42/43/44.</p></div>"
 "<div class=card><h2>Status</h2><dl><dt>System<dd id=en><dt>Pump<dd id=m><dt>AOG link<dd id=aog>"
 "<dt>Speed<dd><span id=mph></span> mph<dt>Flow target<dd><span id=tg></span> gpm"
 "<dt>Flow actual<dd><span id=fl></span> gpm<dt>Applied<dd><span id=ap></span> gal/ac"
@@ -1555,7 +1558,7 @@ static const char RATE_PAGE[] PROGMEM =
 "<span><i style=background:#ef5350></i>highest rate</span><span id=mn></span></div>"
 "<div class=row3><button onclick='csv()'>Save CSV</button><button onclick='gj()'>Save GeoJSON</button><button id=bc class=off onclick='clr()'>Clear</button></div></div></div>"
 "<script>var g=10;function $(i){return document.getElementById(i)}"
-"function q(b){fetch('/api/rate',b?{method:'POST',body:b}:{}).then(r=>r.json()).then(s)}"
+"function q(b){fetch('/api/rate',b?{method:'POST',body:b}:{}).then(r=>r.json()).then(d=>{if(d.ok)s(d);else $('pinNote').textContent=d.error||'Request refused'}).catch(()=>{$('pinNote').textContent='Could not reach the module'})}"
 "var P=[],cur=null,dz=0,ct=0;try{P=JSON.parse(localStorage.getItem('nmap')||'[]').map(function(p){return p.length>5?[p[0],p[1],p[2],p[3],p[5]]:p})}catch(e){}"
 "function sv(){try{localStorage.setItem('nmap',JSON.stringify(P));dz=0}catch(e){$('mn').textContent='Storage full: save the file, then clear'}}"
 "function rec(d){if(!d.fix||!d.lat)return;cur=[d.lat,d.lon];if(!d.m||d.ap<=0)return;var n=P.length;"
@@ -1581,13 +1584,15 @@ static const char RATE_PAGE[] PROGMEM =
 "clearTimeout(ct);ct=0;b.textContent='Clear';P=[];sv();draw()}"
 "addEventListener('pagehide',sv);addEventListener('resize',function(){if(!$('vm').className)draw()});"
 "function s(d){if(!d.ok)return;rec(d);g=d.gpa;$('gpa').textContent=d.gpa.toFixed(1);"
-"$('en').textContent=d.en?'ON':'OFF';$('en').className=d.en?'ok':'bad';$('dot').className=d.aog?'dot on':'dot';"
+"$('en').textContent=d.pins?(d.en?'ON':'OFF'):'OFF (pins assigned to steering)';$('en').className=d.pins&&d.en?'ok':'bad';"
+"$('pinOwner').textContent=d.pins?'Rate control':'Non-Keya steering';$('pinNote').textContent=d.pins?'Rate control uses pins 2/3/4; non-Keya steering uses pads 42/43/44.':'Non-Keya steering uses pins 2/3/4; rate-control outputs are disabled.';"
+"$('dot').className=d.aog?'dot on':'dot';"
 "$('m').textContent=d.m?'RUNNING':'off';$('aog').textContent=d.aog?'ok':'NO DATA';"
 "$('mph').textContent=d.mph.toFixed(1);$('tg').textContent=d.tg.toFixed(2);"
 "$('fl').textContent=d.fl.toFixed(2);$('ap').textContent=d.ap.toFixed(1);"
 "$('ps').textContent=d.ps.toFixed(0);$('du').textContent=d.du.toFixed(0);"
 "if(!window.f){window.f=1;$('k').value=d.k;$('kp').value=d.kp;$('ki').value=d.ki}}"
-"function adj(x){q('rate='+(g+x))}function en(v){q('en='+v)}"
+"function adj(x){q('rate='+(g+x))}function en(v){q('en='+v)}function pins(v){q('pins='+v)}"
 "function cal(){q('k='+$('k').value+'&kp='+$('kp').value+'&ki='+$('ki').value)}"
 "setInterval(()=>q(),500);q()</script></main></body></html>";
 
@@ -1616,10 +1621,10 @@ static void apiRateGet(Client& c)
 
 static void apiRatePost(Client& c, const char* body)
 {
-    const char* names[5] = { "rate", "en", "k", "kp", "ki" };
-    float v[5];
+    const char* names[6] = { "rate", "en", "k", "kp", "ki", "pins" };
+    float v[6];
     char t[24];
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < 6; i++)
     {
         double d;
         v[i] = NAN;
@@ -1627,7 +1632,13 @@ static void apiRatePost(Client& c, const char* body)
         if (!parseNumStrict(t, d)) { webSendError(c, 400, "rate control: a number was expected"); return; }
         v[i] = (float)d;
     }
-    rcApply(v[0], v[1], v[2], v[3], v[4]);
+    if (!isnan(v[5]) && v[5] != 0.0f && v[5] != 1.0f) { webSendError(c, 400, "rate control: pins must be 0 or 1"); return; }
+    if (!isnan(v[5]) && (bool)v[5] != (bool)rc.ratePins)
+    {
+        if (autosteerEngaged()) { webSendError(c, 409, "autosteer is engaged - disengage it before changing pin assignment"); return; }
+        if (tractorMoving())    { webSendError(c, 409, "the tractor is moving - stop before changing pin assignment"); return; }
+    }
+    rcApply(v[0], v[1], v[2], v[3], v[4], v[5]);
     apiRateGet(c);
 }
 

@@ -262,8 +262,8 @@ void setup()
 
     xiaoSetup();                        // GPS2 port, Serial2: XIAO ESP32 (zXiao.ino) or second F9P (zDualF9P.ino)
 
+    rateSetup();                        // load pin ownership and rate settings first
     autosteerSetup();                   // ADS1115 (WAS), steer settings from the EEPROM (Autosteer.ino)
-    rateSetup();                        // rate control pins and settings (RateControl.ino)
     EthernetStart();
     webSetup();                         // web page on port 80 (zWeb.ino)
     otaSetup();                         // a previous firmware kept in the flash? one [boot] line (zOTA.ino)

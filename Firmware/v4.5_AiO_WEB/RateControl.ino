@@ -1,18 +1,11 @@
-// 6-row liquid N rate control for renatorgr's v4.5_AiO_WEB firmware (renatorgr/Boards: Firmware/v4.5_AiO_WEB).
-// Rate valve = Cytron driver (PWM1 pin 2, DIR1 pin 4); pump on/off = the steering LOCK
-// output (PWM2 net = Teensy pin 3 -> Ampseal pin 7). 5-20 gal/ac, 6 rows x 30".
-// Flow meter on pin 38 (A14, Ampseal 13), pressure on A10 (Ampseal 10).
-// UNTESTED: not compiled against the AiO firmware or bench-tested.
-//
-// Install: copy this file into the v4.5_AiO_WEB folder, then from inside that folder run
-//   patch -p1 < v45_aio_web_rate_control.patch
-// The patch moves the steering code's pin defines to unused pads (Keya steers over CAN3, so pins 2, 3 and 4
-// are free for the rate valve and pump), adds rateSetup(), rateLoop() and rcMarkAog() (PGN 254 handler),
-// and adds the rate page and API to zWeb.ino.
-//
-// Web UI: http://192.168.5.126/rate (zWeb.ino, the module's own web server on port 80).
-// Settings persist in EEPROM.
-// Valve = motorized (servo) control valve: Cytron direction opens/closes, PWM sets speed.
+/* RateControl.ino - 6-row liquid nitrogen rate control for AiO v4.5.
+   Written 2026 by Claude (Anthropic) for renatorgr.
+   The history of changes is in the README changelog and in the git log.
+   Licence: GNU General Public License v3 or later (file COPYING), WITHOUT ANY WARRANTY.
+   SPDX-License-Identifier: GPL-3.0-or-later
+*/
+// Rate valve: PWM pin 2, direction pin 4; pump: pin 3. Flow meter: pin 38; pressure: A10.
+// The /rate page assigns pins 2-4 to rate control or non-Keya steering; see the README.
 
 #include <EEPROM.h>
 
@@ -38,7 +31,8 @@ struct RcSettings {
   float pulsesPerGal;   // flow meter K-factor (calibrate!)
   float kp, ki;
   uint8_t enabled;      // UI system enable
-} rc = {RC_MAGIC, 10.0, 1000.0, 0.8, 0.4, 1};
+  uint8_t ratePins;     // pins 2/3/4 belong to rate control; otherwise rate outputs stay off
+} rc = {RC_MAGIC, 10.0, 1000.0, 0.8, 0.4, 1, 0};
 
 volatile uint32_t rcPulses = 0;
 float rcFlowGPM = 0, rcTargetGPM = 0, rcPsi = 0, rcDuty = 0, rcInteg = 0;
@@ -51,11 +45,42 @@ void rcSave() { EEPROM.put(RC_EEPROM_ADDR, rc); }
 void rcOnPulse() { rcPulses++; }
 
 void rcClose() {
-  analogWrite(RC_PIN_PWM, 0);
-  digitalWrite(RC_PIN_PUMP, LOW);
+  if (rc.ratePins) {
+    analogWrite(RC_PIN_PWM, 0);
+    digitalWrite(RC_PIN_PUMP, LOW);
+  }
   rcPumpOn = false;
   rcDuty = 0;
   rcInteg = 0;
+}
+
+static void rcRatePinsSetup() {
+  pinMode(RC_PIN_PWM, OUTPUT);
+  pinMode(RC_PIN_DIR, OUTPUT);
+  pinMode(RC_PIN_PUMP, OUTPUT);
+  analogWriteFrequency(RC_PIN_PWM, 490);
+}
+
+static void rcAssignPins() {
+  DIR1_RL_ENABLE = rc.ratePins ? 44 : 4;
+  PWM1_LPWM = rc.ratePins ? 42 : 2;
+  PWM2_RPWM = rc.ratePins ? 43 : 3;
+}
+
+void rcSetPinOwner(bool ratePins) {
+  if ((bool)rc.ratePins == ratePins) return;
+
+  rcClose();
+  steerPinsOff();
+  rc.ratePins = ratePins;
+  rcAssignPins();
+  if (rc.ratePins) rcRatePinsSetup();
+  autosteerOutputPinsSetup();
+  steerConfigInit();
+  rcClose();
+  rcTargetGPM = 0;
+  rcFlowGPM = 0;
+  StatusLog.line("[status] Pins 2/3/4 assigned to %s", rc.ratePins ? "rate control (non-Keya steering uses pads 42/43/44)" : "non-Keya steering (rate control outputs off)");
 }
 
 void rcMarkAog() { rcLastAog = millis(); }   // called from the PGN 254 handler (Autosteer.ino)
@@ -70,9 +95,9 @@ size_t rcStatusJson(char *buf, size_t cap) {
   float mph = gpsSpeed * 0.621371f;
   float applied = rcApplied();
   return snprintf(buf, cap,
-    "{\"ok\":true,\"gpa\":%.1f,\"en\":%d,\"m\":%d,\"aog\":%d,\"mph\":%.2f,\"tg\":%.3f,\"fl\":%.3f,"
+    "{\"ok\":true,\"gpa\":%.1f,\"en\":%d,\"pins\":%d,\"m\":%d,\"aog\":%d,\"mph\":%.2f,\"tg\":%.3f,\"fl\":%.3f,"
     "\"ap\":%.1f,\"ps\":%.1f,\"du\":%.0f,\"k\":%.1f,\"kp\":%.2f,\"ki\":%.2f}",
-    rc.gpa, rc.enabled, rcPumpOn, (millis() - rcLastAog) < 1000, mph, rcTargetGPM,
+    rc.gpa, rc.enabled, rc.ratePins, rcPumpOn, (millis() - rcLastAog) < 1000, mph, rcTargetGPM,
     rcFlowGPM, applied, rcPsi, rcDuty, rc.pulsesPerGal, rc.kp, rc.ki);
 }
 
@@ -121,7 +146,8 @@ void rcSendAog() {
 }
 
 // Settings from POST /api/rate (zWeb.ino); NAN = not given. Saved to EEPROM.
-void rcApply(float rate, float en, float k, float kp, float ki) {
+void rcApply(float rate, float en, float k, float kp, float ki, float pins) {
+  if (!isnan(pins)) rcSetPinOwner(pins > 0.5f);
   if (!isnan(rate)) rc.gpa = constrain(rate, RC_GPA_MIN, RC_GPA_MAX);
   if (!isnan(en)) rc.enabled = en > 0.5f;
   if (!isnan(k) && k > 0) rc.pulsesPerGal = k;
@@ -132,15 +158,14 @@ void rcApply(float rate, float en, float k, float kp, float ki) {
 
 void rateSetup() {
   pinMode(RC_PIN_FLOW, INPUT_PULLUP);
-  pinMode(RC_PIN_PWM, OUTPUT);
-  pinMode(RC_PIN_DIR, OUTPUT);
-  pinMode(RC_PIN_PUMP, OUTPUT);
   attachInterrupt(digitalPinToInterrupt(RC_PIN_FLOW), rcOnPulse, RISING);
-  analogWriteFrequency(RC_PIN_PWM, 490);
 
   RcSettings s;
   EEPROM.get(RC_EEPROM_ADDR, s);
-  if (s.magic == RC_MAGIC && s.gpa >= RC_GPA_MIN && s.gpa <= RC_GPA_MAX && s.pulsesPerGal > 0) rc = s;
+  if (s.magic == RC_MAGIC && s.gpa >= RC_GPA_MIN && s.gpa <= RC_GPA_MAX &&
+      s.pulsesPerGal > 0 && s.ratePins <= 1) rc = s;
+  rcAssignPins();
+  if (rc.ratePins) rcRatePinsSetup();
   rcClose();
 }
 
@@ -149,6 +174,14 @@ void rateLoop() {
   if (now - rcLastLoop < RC_LOOP_MS) return;
   float dt = (now - rcLastLoop) / 1000.0f;
   rcLastLoop = now;
+
+  if (!rc.ratePins) {
+    rcTargetGPM = 0;
+    rcFlowGPM = 0;
+    rcPsi = 0;
+    rcClose();
+    return;
+  }
 
   noInterrupts();
   uint32_t p = rcPulses;
