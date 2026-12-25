@@ -123,6 +123,13 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
     const Http steerStatus = w.http("GET", "/api/rate");
     must("pins-steering", pins.code == 200 && steerStatus.json["pins"].num() == 0 && w.aio.dev.mode[4] == OUTPUT,
          "Stopped, restores non-Keya steering to pins 2/3/4");
+    w.tractor.kmh = 0.5f;
+    w.run(1500);
+    pins = w.http("POST", "/api/rate", "pins=1");
+    must("pins-moving", pins.code == 409 && w.http("GET", "/api/rate").json["pins"].num() == 0,
+         "Refuses a pin change while moving below 1 km/h");
+    w.tractor.kmh = 0;
+    w.run(1500);
     w.tractor.kmh = 8;
     engage(w, true);
     w.run(3000);

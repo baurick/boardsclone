@@ -1619,6 +1619,16 @@ static void apiRateGet(Client& c)
     webSendJson(c, 200, webBuf);
 }
 
+static bool ratePinChangeMoving()
+{
+    if (cfg.simMode) return false;
+    const uint32_t now = millis();
+    const bool aogFresh = gpsSpeedUpdateTimer < PROGRAM_KMH_FRESH_MS;
+    const bool gpsFresh = ggaMs && now - ggaMs < 2500 && speedSource != '-';
+    if (!aogFresh && !gpsFresh) return true;
+    return (aogFresh && programKmh() > 0.1f) || (gpsFresh && lastSpeedKmh > 0.1f);
+}
+
 static void apiRatePost(Client& c, const char* body)
 {
     const char* names[6] = { "rate", "en", "k", "kp", "ki", "pins" };
@@ -1636,7 +1646,7 @@ static void apiRatePost(Client& c, const char* body)
     if (!isnan(v[5]) && (bool)v[5] != (bool)rc.ratePins)
     {
         if (autosteerEngaged()) { webSendError(c, 409, "autosteer is engaged - disengage it before changing pin assignment"); return; }
-        if (tractorMoving())    { webSendError(c, 409, "the tractor is moving - stop before changing pin assignment"); return; }
+        if (ratePinChangeMoving()) { webSendError(c, 409, "the tractor is moving or its speed is unknown - stop and wait for a fresh zero-speed reading before changing pin assignment"); return; }
     }
     rcApply(v[0], v[1], v[2], v[3], v[4], v[5]);
     apiRateGet(c);

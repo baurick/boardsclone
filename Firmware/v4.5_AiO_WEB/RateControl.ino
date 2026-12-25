@@ -79,6 +79,7 @@ void rcSetPinOwner(bool ratePins) {
   if (rc.ratePins) rcRatePinsSetup();
   autosteerOutputPinsSetup();
   steerConfigInit();
+  steerPinsOff();
   rcClose();
   rcTargetGPM = 0;
   rcFlowGPM = 0;
