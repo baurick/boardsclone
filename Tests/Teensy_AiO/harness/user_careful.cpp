@@ -113,7 +113,8 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
     World w(kit);
     w.startUp();
     Http pins = w.http("GET", "/api/rate");
-    must("pins-default", pins.json["pins"].num() == 0, "Pins 2/3/4 default to non-Keya steering");
+    must("pins-default", pins.json["pins"].num() == 0 && pins.json["en"].num() == 0,
+         "Starts with rate control OFF and pins 2/3/4 assigned to non-Keya steering");
     pins = w.http("POST", "/api/rate", "pins=1");
     const Http rateStatus = w.http("GET", "/api/rate");
     must("pins-rate", pins.code == 200 && rateStatus.json["pins"].num() == 1 && w.aio.dev.mode[44] == OUTPUT,

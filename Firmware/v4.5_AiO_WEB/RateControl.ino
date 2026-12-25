@@ -32,7 +32,7 @@ struct RcSettings {
   float kp, ki;
   uint8_t enabled;      // UI system enable
   uint8_t ratePins;     // pins 2/3/4 belong to rate control; otherwise rate outputs stay off
-} rc = {RC_MAGIC, 10.0, 1000.0, 0.8, 0.4, 1, 0};
+} rc = {RC_MAGIC, 10.0, 1000.0, 0.8, 0.4, 0, 0};
 
 volatile uint32_t rcPulses = 0;
 float rcFlowGPM = 0, rcTargetGPM = 0, rcPsi = 0, rcDuty = 0, rcInteg = 0;
@@ -53,6 +53,8 @@ void rcClose() {
   rcDuty = 0;
   rcInteg = 0;
 }
+
+bool rcOwnsPins() { return rc.ratePins; }
 
 static void rcRatePinsSetup() {
   pinMode(RC_PIN_PWM, OUTPUT);
@@ -164,6 +166,7 @@ void rateSetup() {
   EEPROM.get(RC_EEPROM_ADDR, s);
   if (s.magic == RC_MAGIC && s.gpa >= RC_GPA_MIN && s.gpa <= RC_GPA_MAX &&
       s.pulsesPerGal > 0 && s.ratePins <= 1) rc = s;
+  rc.enabled = 0;  // A saved ON state never starts application automatically after a power-up.
   rcAssignPins();
   if (rc.ratePins) rcRatePinsSetup();
   rcClose();

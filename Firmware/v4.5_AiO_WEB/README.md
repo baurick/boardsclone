@@ -1194,13 +1194,15 @@ firmware has only a design paper for it; what it has is a "virtual WAS" from the
 
 The six-row nitrogen rate controller is on the module's `/rate` page. It uses pin 2 for the valve PWM, pin 4 for
 direction, pin 3 for the pump, pin 38 for the flow meter and A10 for pressure.
+Rate control always starts **OFF** after power-up; press **System ON** on the page when ready to apply product.
 
 **Pin assignment** (saved in the EEPROM, change only with the tractor stopped and autosteer off):
 
-- **Rate control** assigns pins 2/3/4 to the controller. Non-Keya steering moves to pins 42/43/44. Those are unused
-  pads on the AiO v4.5 board: check they are wired to the steering driver before choosing this mode.
-- **Non-Keya steering** restores steering to pins 2/3/4 and turns the rate-control outputs off. Its target and
-  calibration remain saved.
+- **Rate control** assigns pins 2/3/4 and pressure input A10 to the controller. Non-Keya steering moves to pins
+  42/43/44. Those are unused pads on the AiO v4.5 board: check they are wired to the steering driver before choosing
+  this mode. The steering pressure kickout sensor is not read while rate control owns A10.
+- **Non-Keya steering** restores steering to pins 2/3/4 and pressure input A10 (when enabled in AgOpenWeb), and turns
+  the rate-control outputs off. The rate target and calibration remain saved.
 - Keya steering is on CAN and does not use the steering output pins.
 
 ## Autosteer safety

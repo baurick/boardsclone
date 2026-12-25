@@ -250,28 +250,28 @@ void steerConfigInit()
 			pinMode(PWM2_RPWM, OUTPUT);
 		}
 	}
+}
 
-	void autosteerOutputPinsSetup()
+void autosteerOutputPinsSetup()
+{
+	if (PWM_Frequency == 0)
 	{
-		if (PWM_Frequency == 0)
-		{
-			analogWriteFrequency(PWM1_LPWM, 490);
-			analogWriteFrequency(PWM2_RPWM, 490);
-		}
-		else if (PWM_Frequency == 1)
-		{
-			analogWriteFrequency(PWM1_LPWM, 122);
-			analogWriteFrequency(PWM2_RPWM, 122);
-		}
-		else if (PWM_Frequency == 2)
-		{
-			analogWriteFrequency(PWM1_LPWM, 3921);
-			analogWriteFrequency(PWM2_RPWM, 3921);
-		}
-
-		// Keep pulled high and drag low to activate, noise free safe.
-		pinMode(DIR1_RL_ENABLE, OUTPUT);
+		analogWriteFrequency(PWM1_LPWM, 490);
+		analogWriteFrequency(PWM2_RPWM, 490);
 	}
+	else if (PWM_Frequency == 1)
+	{
+		analogWriteFrequency(PWM1_LPWM, 122);
+		analogWriteFrequency(PWM2_RPWM, 122);
+	}
+	else if (PWM_Frequency == 2)
+	{
+		analogWriteFrequency(PWM1_LPWM, 3921);
+		analogWriteFrequency(PWM2_RPWM, 3921);
+	}
+
+	// Keep pulled high and drag low to activate, noise free safe.
+	pinMode(DIR1_RL_ENABLE, OUTPUT);
 }
 
 void steerSettingsInit()
@@ -338,7 +338,7 @@ void autosteerSetup()
 
 	// Disable digital inputs for analog input pins
 	pinMode(CURRENT_SENSOR_PIN, INPUT_DISABLE);
-	// RateControl: A10 is the rate pressure sensor; the steering code never reads or configures it
+	pinMode(PRESSURE_SENSOR_PIN, INPUT_DISABLE);
 
 	//set up communication
 	Wire1.end();
@@ -367,7 +367,6 @@ void autosteerSetup()
 		EEPROM.get(40, steerConfig);
 		EEPROM.get(60, networkAddress);
 		steerStoredCheck();                // AiO_WEB: a damaged EEPROM gives the defaults, not full lock
-		steerConfig.PressureSensor = 0;    // RateControl: A10 is not a steering kickout sensor
 	}
 
 	steerSettingsInit();
@@ -520,12 +519,12 @@ void autosteerLoop()
 		// The time is kept with msStamp() (zSafety.ino): never 0 and never ahead of currentTime.
 		static uint32_t pressureHighMs = 0, keyaHighMs = 0, currentHighMs = 0;
 		const uint32_t kickDelayMs = (uint32_t)cfg.currentKickX10ms * 10;   // Settings > Steering, kickout delay
-		if (!steerConfig.PressureSensor) pressureHighMs = 0;
+		if (!steerConfig.PressureSensor || rcOwnsPins()) pressureHighMs = 0;
 		if (!steerConfig.CurrentSensor || !isKeya) keyaHighMs = 0;
 		if (!steerConfig.CurrentSensor || isKeya) currentHighMs = 0;
 
 		// Pressure sensor?
-		if (steerConfig.PressureSensor)
+		if (steerConfig.PressureSensor && !rcOwnsPins())
 		{
 			sensorSample = (float)analogRead(PRESSURE_SENSOR_PIN);
 			sensorSample *= 0.25;
@@ -606,10 +605,11 @@ void autosteerLoop()
 		}
 
 		// the value for the web page (zSafety.ino): the kickout sensor, or else the pressure input
-		if (steerConfig.PressureSensor || steerConfig.CurrentSensor) sensorViewNote(sensorReading);
-		else sensorViewNote(pressureFiltered(0));   // RateControl: A10 is not read here
+		if ((steerConfig.PressureSensor && !rcOwnsPins()) || steerConfig.CurrentSensor) sensorViewNote(sensorReading);
+		else sensorViewNote(pressureFiltered(0));
 		// AiO_WEB: at its limit with autosteer off: it can never come on, said when the program asks (zSafety.ino)
-		kickRestNote((steerConfig.PressureSensor || (steerConfig.CurrentSensor && !isKeya)) && sensorReading >= steerConfig.PulseCountMax);
+		kickRestNote(((steerConfig.PressureSensor && !rcOwnsPins()) || (steerConfig.CurrentSensor && !isKeya)) &&
+		             sensorReading >= steerConfig.PulseCountMax);
 
 		remoteSwitch = digitalRead(REMOTE_PIN); //read auto steer enable switch open = 0n closed = Off
 
@@ -1161,7 +1161,7 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 				sett = autoSteerUdpData[8]; //setting1 - Danfoss valve etc
 
 				if (bitRead(sett, 0)) steerConfig.IsDanfoss = 1; else steerConfig.IsDanfoss = 0;
-				steerConfig.PressureSensor = 0;   // RateControl: ignore AOG's pressure sensor bit (A10 is the rate pressure sensor)
+				if (bitRead(sett, 1)) steerConfig.PressureSensor = 1; else steerConfig.PressureSensor = 0;
 				if (bitRead(sett, 2)) steerConfig.CurrentSensor = 1; else steerConfig.CurrentSensor = 0;
 				if (bitRead(sett, 3)) steerConfig.IsUseY_Axis = 1; else steerConfig.IsUseY_Axis = 0;
 
