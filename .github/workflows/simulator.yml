@@ -2,7 +2,7 @@
 # On every change to the firmware, builds the simulator of the modules' web pages (Firmware/simulator: the
 # real pages from zWebPage.h, xPage.h, the seed drill module's dPage.h and the sprayer module's sPage.h with
 # pretend modules behind them),
-# opens it in a browser as a check, and on main publishes it on GitHub Pages at https://renatorgr.github.io/Boards/.
+# opens it in a browser as a check, and on main publishes it on GitHub Pages at https://baurick.github.io/boardsclone/.
 # GitHub Pages must be switched on once by hand: repository Settings → Pages → Source "GitHub Actions".
 # Licence: GNU General Public License v3 or later (Firmware/v4.5_AiO_WEB/COPYING).
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -86,7 +86,7 @@ jobs:
             if [ "${{ github.event_name }}" = "pull_request" ]; then
               echo "The pages open without errors. Published only once merged into main."
             else
-              echo "The pages open without errors; the **deploy** job publishes them at https://renatorgr.github.io/Boards/."
+              echo "The pages open without errors; the **deploy** job publishes them at https://baurick.github.io/boardsclone/."
             fi
             echo
             echo "Screenshots of every tab: **Artifacts** on this page."

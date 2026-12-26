@@ -530,7 +530,7 @@ p.chk{text-align:right;margin:4px 0 0}
 <div class="grid fwgrid">
 <div class="card"><h2>Teensy firmware</h2>
  <dl><dt>Installed</dt><dd id="fw">–</dd><dt>On GitHub</dt><dd id="ghVer">–</dd><dt>Previous</dt><dd id="prevFw">–</dd></dl>
- <p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck">Check now</button> · <a id="ghLink" href="https://github.com/renatorgr/Boards/tree/main/Firmware" target="_blank" rel="noopener">See on GitHub</a></p>
+ <p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck">Check now</button> · <a id="ghLink" href="https://github.com/baurick/boardsclone/tree/main/Firmware" target="_blank" rel="noopener">See on GitHub</a></p>
  <div class="row"><button class="act" id="ghInstall" data-lock="m" disabled>Install from GitHub</button><label class="sec" id="fileBtn" data-lock="m">Install from a file…<input type="file" id="hexFile" accept=".hex" class="hidden"></label></div>
  <progress id="prog" max="100" value="0" class="hidden"></progress>
  <p id="fwMsg" class="note"></p>
@@ -922,7 +922,7 @@ function render(s){
    :x.bridge===1?"on · standing by: a program is on the network cable"+(x.brIgn?" · "+x.brIgn+" from the WiFi not taken":"")
    :"on · no program on the XIAO's WiFi",x.bridge===2?(x.brDrop?"warn":"ok"):"");
   // the XIAO program must be the one of this firmware version (same number): a new XIAO has to be programmed first
-  const tv=s.fw.slice(s.fw.lastIndexOf(" ")+1),bins="https://github.com/renatorgr/Boards/tree/main/Firmware/v"+tv+"_AiO_WEB/v"+tv+"_XIAO_ESP32_bin";
+  const tv=s.fw.slice(s.fw.lastIndexOf(" ")+1),bins="https://github.com/baurick/boardsclone/tree/main/Firmware/v"+tv+"_AiO_WEB/v"+tv+"_XIAO_ESP32_bin";
   $("g2Files").href=bins;
   let xn="",xnc="";
   if(x.port===0&&x.on&&xi&&xi.v&&xi.v!==tv){xn="The XIAO runs program "+xi.v+"; this firmware expects "+tv+". Update it on the XIAO's own page (its WiFi network, Firmware, Install from GitHub), or over USB-C with v"+tv+"_XIAO_ESP32C3_USB.bin / S3_USB.bin: ";xnc="warn";
@@ -1826,8 +1826,8 @@ $("dumpBtn").addEventListener("click",async()=>{
 // The newest version folder on GitHub and, from firmware.json (written by Firmware/simulator/build.py on every
 // change on main and published with the simulator), the .hex in it and when it was compiled: a new build of the
 // same version shows as new. Without firmware.json, the folder names alone (the version number only).
-const GH_API="https://api.github.com/repos/renatorgr/Boards/contents/Firmware",GH_WEB="https://github.com/renatorgr/Boards/tree/main/Firmware";
-const GH_PUB="https://renatorgr.github.io/Boards/firmware.json";
+const GH_API="https://api.github.com/repos/baurick/boardsclone/contents/Firmware",GH_WEB="https://github.com/baurick/boardsclone/tree/main/Firmware";
+const GH_PUB="https://baurick.github.io/boardsclone/firmware.json";
 const GH_RX=/^v(\d+(?:\.\d+)*)_AiO_WEB$/,MON="JanFebMarAprMayJunJulAugSepOctNovDec";
 let gh=null,ghState="",ghAt=0;
 function verCmp(a,b){const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}

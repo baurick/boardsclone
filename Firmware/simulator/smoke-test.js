@@ -60,7 +60,7 @@ async function page(browser, url, what, newer) {
  // with their own question box (#ask) instead, so a browser dialog is a fault
  pg.on("dialog", d => { fail.push(what + ": the browser's own dialog opened («" + d.message() + "»); it would show nothing in a web card"); d.dismiss(); });
  await ctx.route(/^https:\/\/(api\.github\.com|github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
- await ctx.route("https://renatorgr.github.io/Boards/firmware.json", r => r.fulfill({status: 200, contentType: "application/json",
+ await ctx.route("https://baurick.github.io/boardsclone/firmware.json", r => r.fulfill({status: 200, contentType: "application/json",
   headers: {"Access-Control-Allow-Origin": "*"}, body: published(newer)}));
  await pg.goto(url);
  return pg;
@@ -1172,11 +1172,11 @@ async function modulePages(browser, port) {
   const running = JSON.parse(/window\.SIM_BUILD=(\{.*?\});<\/script>/.exec(html)[1]).seeder.version;
   const bin = Buffer.concat([Buffer.from([0xE9]), Buffer.alloc(31),
    Buffer.from('{"fw":"Seeder_ESP32","ver":"' + running + '","built":"' + LATER + '"\0,"board":"Relay24_ESP32"\0'), Buffer.alloc(4000, 0x5A)]);
-  const raw = "https://raw.githubusercontent.com/renatorgr/Boards/main/Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin";
+  const raw = "https://raw.githubusercontent.com/baurick/boardsclone/main/Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin";
   const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/seeder/#firmware", what,
    j => { j.seeder = {file: "Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin", name: "Seeder_ESP32", version: running, built: LATER, board: "Relay24_ESP32", size: bin.length}; });
   const cors = {"Access-Control-Allow-Origin": "*"};
-  await pg.route("https://api.github.com/repos/renatorgr/Boards/contents/Seeder/Seeder_ESP32?ref=main", r => r.fulfill({status: 200,
+  await pg.route("https://api.github.com/repos/baurick/boardsclone/contents/Seeder/Seeder_ESP32?ref=main", r => r.fulfill({status: 200,
    contentType: "application/json", headers: cors, body: JSON.stringify([{type: "file", name: "Seeder_ESP32.ino.bin", size: bin.length, download_url: raw}])}));
   await pg.route(raw, r => r.fulfill({status: 200, contentType: "application/octet-stream", headers: cors, body: bin}));
   await answerAsk(pg, "agopengps");
@@ -1422,11 +1422,11 @@ async function modulePages(browser, port) {
   const onMain = fs.readFileSync(path.join(__dirname, "..", "..", "Sprayer", "Sprayer_ESP32", "Sprayer_ESP32.ino.bin"));
   const bin = Buffer.from(onMain.toString("latin1").replace(/\{"fw":"Sprayer_ESP32","ver":"[^"]*","built":"[^"]*"/,
    '{"fw":"Sprayer_ESP32","ver":"' + running + '","built":"' + LATER + '"'), "latin1");
-  const raw = "https://raw.githubusercontent.com/renatorgr/Boards/main/Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin";
+  const raw = "https://raw.githubusercontent.com/baurick/boardsclone/main/Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin";
   const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/sprayer/#firmware", what,
    j => { Object.assign(j.sprayer, {version: running, built: LATER, size: bin.length}); });
   const cors = {"Access-Control-Allow-Origin": "*"};
-  await pg.route("https://api.github.com/repos/renatorgr/Boards/contents/Sprayer/Sprayer_ESP32?ref=main", r => r.fulfill({status: 200,
+  await pg.route("https://api.github.com/repos/baurick/boardsclone/contents/Sprayer/Sprayer_ESP32?ref=main", r => r.fulfill({status: 200,
    contentType: "application/json", headers: cors, body: JSON.stringify([{type: "file", name: "Sprayer_ESP32.ino.bin", size: bin.length, download_url: raw}])}));
   await pg.route(raw, r => r.fulfill({status: 200, contentType: "application/octet-stream", headers: cors, body: bin}));
   await answerAsk(pg, "agopengps");

@@ -42,7 +42,7 @@ FIRMWARE = os.path.dirname(HERE)
 ROOT = os.path.dirname(FIRMWARE)
 SPRAYER = os.path.join(ROOT, "Sprayer", "Sprayer_ESP32")
 SEEDER = os.path.join(ROOT, "Seeder", "Seeder_ESP32")
-REPO = "renatorgr/Boards"
+REPO = "baurick/boardsclone"
 
 
 def fail(msg):
