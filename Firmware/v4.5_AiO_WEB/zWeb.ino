@@ -1493,14 +1493,7 @@ static void apiNotePost(Client& c, const char* body)
 // The Rate tab of the main page (zWebPage.h) uses it. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki=, pins= (optional).
 static void apiRateGet(Client& c)
 {
-    size_t n = rcStatusJson(webBuf, sizeof(webBuf));
-    // position for the applied map (kept on the tablet by the page)
-    if (n > 0 && n < sizeof(webBuf) - 80 && webBuf[n - 1] == '}')
-    {
-        const bool fix = fixQuality[0] != '\0' && fixQuality[0] != '0' && latitude[0] != '\0' && longitude[0] != '\0';
-        snprintf(webBuf + n - 1, sizeof(webBuf) - (n - 1), ",\"fix\":%d,\"lat\":%.7f,\"lon\":%.7f}",
-                 fix ? 1 : 0, fix ? nmeaToDeg(latitude, latNS[0]) : 0.0, fix ? nmeaToDeg(longitude, lonEW[0]) : 0.0);
-    }
+    rcStatusJson(webBuf, sizeof(webBuf));
     webSendJson(c, 200, webBuf);
 }
 

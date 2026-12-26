@@ -114,7 +114,7 @@ Everything on the module pages works:
 The six-row nitrogen rate controller is the **Rate** tab of the Teensy page (`teensy/`), cut out of the firmware as it is. Behind it is its own pretend controller (`sim-rate.js`), with the numbers and refusals of `RateControl.ino` and `apiRatePost`:
 
 - the target is held between 5 and 20 gal/ac; the system starts OFF; the pins start on rate control, so the page shows something
-- with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it; the map on the tab draws the points as a drive up and down a field
+- with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it
 - changing the pin owner is refused while the tractor drives (autosteer engaged), and done with it parked (`?park=1`, or the strip's link)
 
 Not played: the pretend valve and its tuning (Kp and Ki are kept, nothing follows them).
