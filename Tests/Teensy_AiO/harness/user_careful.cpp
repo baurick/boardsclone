@@ -112,11 +112,37 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
 {
     World w(kit);
     w.startUp();
+    Http pins = w.http("GET", "/api/rate");
+    must("pins-default", pins.json["pins"].num() == 0 && pins.json["en"].num() == 0,
+         "Starts with rate control OFF and pins 2/3/4 assigned to non-Keya steering");
+    pins = w.http("POST", "/api/rate", "pins=1");
+    const Http rateStatus = w.http("GET", "/api/rate");
+    must("pins-rate", pins.code == 200 && rateStatus.json["pins"].num() == 1 && w.aio.dev.mode[44] == OUTPUT,
+         "Stopped, assigns pins 2/3/4 to rate control and the steering direction to pad 44");
+    w.aow.sc.relayActiveHigh = true;
+    w.aow.send251();
+    w.run(100);
+    pins = w.http("POST", "/api/rate", "pins=0");
+    const Http steerStatus = w.http("GET", "/api/rate");
+    const bool relayOff = kit == Kit::Um982Keya || w.aio.dev.level[3] == HIGH;
+    must("pins-steering", pins.code == 200 && steerStatus.json["pins"].num() == 0 &&
+         w.aio.dev.mode[4] == OUTPUT && relayOff,
+         "Stopped, restores pins 2/3/4 and the configured active-high relay's off level");
+    w.tractor.kmh = 0.5f;
+    w.run(1500);
+    pins = w.http("POST", "/api/rate", "pins=1");
+    must("pins-moving", pins.code == 409 && w.http("GET", "/api/rate").json["pins"].num() == 0,
+         "Refuses a pin change while moving below 1 km/h");
+    w.tractor.kmh = 0;
+    w.run(1500);
     w.tractor.kmh = 8;
     engage(w, true);
     w.run(3000);
+    pins = w.http("POST", "/api/rate", "pins=1");
+    must("pins-engaged", pins.code == 409 && w.http("GET", "/api/rate").json["pins"].num() == 0,
+         "Refuses to change pin assignment while autosteer is engaged");
     w.aio.resetLoopMax();
-    const char* pages[] = { "/", "/api/status", "/api/log", "/api/settings", "/api/diag", "/api/gps", "/api/um982", "/api/note", "/api/can" };
+    const char* pages[] = { "/", "/api/status", "/api/log", "/api/settings", "/api/diag", "/api/gps", "/api/um982", "/api/note", "/api/can", "/rate", "/api/rate" };
     for (const char* p : pages)
     {
         const Http h = w.http("GET", p);

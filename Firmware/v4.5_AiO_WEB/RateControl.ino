@@ -1,0 +1,218 @@
+/* RateControl.ino - 6-row liquid nitrogen rate control for AiO v4.5.
+   Written 2026 by Claude (Anthropic) for renatorgr.
+   The history of changes is in the README changelog and in the git log.
+   Licence: GNU General Public License v3 or later (file COPYING), WITHOUT ANY WARRANTY.
+   SPDX-License-Identifier: GPL-3.0-or-later
+*/
+// Rate valve: PWM pin 2, direction pin 4; pump: pin 3. Flow meter: pin 38; pressure: A10.
+// The /rate page assigns pins 2-4 to rate control or non-Keya steering; see the README.
+
+#include <EEPROM.h>
+
+const uint8_t RC_PIN_PWM    = 2;               // Cytron PWM1: rate valve PWM
+const uint8_t RC_PIN_DIR    = 4;               // Cytron DIR1: rate valve direction
+const uint8_t RC_PIN_PUMP   = 3;               // PWM2 net -> LOCK output (Ampseal pin 7): pump on/off
+const uint8_t RC_PIN_FLOW   = 38;              // flow meter pulse input (A14, Ampseal 13); pin 36 (SPEED+) is the firmware's speed-pulse output
+const uint8_t RC_PIN_PRESS  = A10;             // pin 24: Ampseal pin 10 "Pres/Rem" (pressure sense)
+
+const float RC_WIDTH_IN = 6 * 30.0;
+const float RC_GPA_MIN = 5.0, RC_GPA_MAX = 20.0;
+const float RC_MIN_MPH = 0.5;
+const float RC_PSI_FULL = 100.0;          // 0.5-4.5 V transducer full scale
+const float RC_PRESS_DIV = 1.517;         // sensor volts / Teensy volts: the board's 6.2k/12k divider (R6/R55)
+const float RC_PSI_ALARM = 90.0;
+const uint32_t RC_LOOP_MS = 100;
+const int RC_EEPROM_ADDR = 512;           // clear of the v4.5_AiO_WEB records (0-299, note from 1024)
+const uint16_t RC_MAGIC = 0x4E52;
+
+struct RcSettings {
+  uint16_t magic;
+  float gpa;            // target rate, gal/ac
+  float pulsesPerGal;   // flow meter K-factor (calibrate!)
+  float kp, ki;
+  uint8_t enabled;      // UI system enable
+  uint8_t ratePins;     // pins 2/3/4 belong to rate control; otherwise rate outputs stay off
+} rc = {RC_MAGIC, 10.0, 1000.0, 0.8, 0.4, 0, 0};
+
+volatile uint32_t rcPulses = 0;
+float rcFlowGPM = 0, rcTargetGPM = 0, rcPsi = 0, rcDuty = 0, rcInteg = 0;
+bool rcPumpOn = false;
+uint32_t rcLastLoop = 0, rcLastPulses = 0;
+uint32_t rcLastAog = 0;                   // set in the PGN 254 handler
+
+void rcSave() { EEPROM.put(RC_EEPROM_ADDR, rc); }
+
+void rcOnPulse() { rcPulses++; }
+
+void rcClose() {
+  if (rc.ratePins) {
+    analogWrite(RC_PIN_PWM, 0);
+    digitalWrite(RC_PIN_PUMP, LOW);
+  }
+  rcPumpOn = false;
+  rcDuty = 0;
+  rcInteg = 0;
+}
+
+bool rcOwnsPins() { return rc.ratePins; }
+
+static void rcRatePinsSetup() {
+  pinMode(RC_PIN_PWM, OUTPUT);
+  pinMode(RC_PIN_DIR, OUTPUT);
+  pinMode(RC_PIN_PUMP, OUTPUT);
+  analogWriteFrequency(RC_PIN_PWM, 490);
+}
+
+static void rcAssignPins() {
+  DIR1_RL_ENABLE = rc.ratePins ? 44 : 4;
+  PWM1_LPWM = rc.ratePins ? 42 : 2;
+  PWM2_RPWM = rc.ratePins ? 43 : 3;
+}
+
+void rcSetPinOwner(bool ratePins) {
+  if ((bool)rc.ratePins == ratePins) return;
+
+  rcClose();
+  steerPinsOff();
+  rc.ratePins = ratePins;
+  rcAssignPins();
+  if (rc.ratePins) rcRatePinsSetup();
+  autosteerOutputPinsSetup();
+  steerConfigInit();
+  steerPinsOff();
+  rcClose();
+  rcTargetGPM = 0;
+  rcFlowGPM = 0;
+  StatusLog.line("[status] Pins 2/3/4 assigned to %s", rc.ratePins ? "rate control (non-Keya steering uses pads 42/43/44)" : "non-Keya steering (rate control outputs off)");
+}
+
+void rcMarkAog() { rcLastAog = millis(); }   // called from the PGN 254 handler (Autosteer.ino)
+
+float rcApplied() {                       // gal/ac being applied now
+  float mph = gpsSpeed * 0.621371f;
+  return (mph >= RC_MIN_MPH && rcPumpOn) ? rcFlowGPM * 5940.0f / (mph * RC_WIDTH_IN) : 0;
+}
+
+// Status JSON for GET /api/rate (zWeb.ino)
+size_t rcStatusJson(char *buf, size_t cap) {
+  float mph = gpsSpeed * 0.621371f;
+  float applied = rcApplied();
+  return snprintf(buf, cap,
+    "{\"ok\":true,\"gpa\":%.1f,\"en\":%d,\"pins\":%d,\"m\":%d,\"aog\":%d,\"mph\":%.2f,\"tg\":%.3f,\"fl\":%.3f,"
+    "\"ap\":%.1f,\"ps\":%.1f,\"du\":%.0f,\"k\":%.1f,\"kp\":%.2f,\"ki\":%.2f}",
+    rc.gpa, rc.enabled, rc.ratePins, rcPumpOn, (millis() - rcLastAog) < 1000, mph, rcTargetGPM,
+    rcFlowGPM, applied, rcPsi, rcDuty, rc.pulsesPerGal, rc.kp, rc.ki);
+}
+
+// The sprayer module's PGN 160 and 161 (source 123), once a second, to the program's UDP 9999 as
+// Sprayer_ESP32 sends them. AgOpenWeb (fork with the rate-coloured coverage) reads the actual and target
+// rate from PGN 161 and paints the coverage with them. Units: L/ha, bar, L/min.
+static void rcPut(uint8_t *b, int &n, uint32_t v, int bytes) { for (int i = 0; i < bytes; i++) b[n++] = v >> (8 * i); }
+static void rcPdm(uint8_t *b, int &n, uint16_t ddi, int32_t v) {   // ISOBUS process data, element 0 (the sprayer)
+  b[n++] = 0x03; b[n++] = 0;
+  rcPut(b, n, ddi, 2);
+  rcPut(b, n, (uint32_t)v, 4);
+}
+static void rcFinish(uint8_t *b, int &n) {
+  uint8_t crc = 0;
+  for (int i = 2; i < n; i++) crc += b[i];
+  b[n++] = crc;
+}
+
+void rcSendAog() {
+  const float GAL_L = 3.78541f, GPA_LHA = 9.35396f, PSI_BAR = 0.0689476f;
+  uint8_t b[64];
+  int n = 0;
+  float bar = max(rcPsi, 0.0f) * PSI_BAR;
+  float lpm = rcFlowGPM * GAL_L;
+  uint8_t sections = relay & 0x3F;
+
+  b[n++] = 0x80; b[n++] = 0x81; b[n++] = 123; b[n++] = 0xA0; b[n++] = 10;
+  rcPut(b, n, (uint32_t)(bar * 100), 2);
+  rcPut(b, n, (uint32_t)(lpm * 100), 2);
+  noInterrupts(); uint32_t p = rcPulses; interrupts();
+  rcPut(b, n, (uint32_t)(p / rc.pulsesPerGal * GAL_L * 10), 4);
+  b[n++] = rcPumpOn; b[n++] = sections;
+  rcFinish(b, n);
+  progSend(b, n);
+
+  n = 0;
+  b[n++] = 0x80; b[n++] = 0x81; b[n++] = 123; b[n++] = 0xA1; b[n++] = 48;
+  rcPdm(b, n, 2,     (int32_t)(rcApplied() * GPA_LHA * 10000));     // actual rate
+  rcPdm(b, n, 1,     (int32_t)(rc.gpa * GPA_LHA * 10000));          // target rate
+  rcPdm(b, n, 37,    (int32_t)(lpm * 1000000.0f / 60.0f));          // actual flow, mm3/s
+  rcPdm(b, n, 141,   rcPumpOn);                                     // work state
+  rcPdm(b, n, 194,   (int32_t)(bar * 1000000));                     // actual pressure
+  rcPdm(b, n, 57344, rcPsi >= RC_PSI_ALARM ? 2 : 0);                // alarms: pressure high
+  rcFinish(b, n);
+  progSend(b, n);
+}
+
+// Settings from POST /api/rate (zWeb.ino); NAN = not given. Saved to EEPROM.
+void rcApply(float rate, float en, float k, float kp, float ki, float pins) {
+  if (!isnan(pins)) rcSetPinOwner(pins > 0.5f);
+  if (!isnan(rate)) rc.gpa = constrain(rate, RC_GPA_MIN, RC_GPA_MAX);
+  if (!isnan(en)) rc.enabled = en > 0.5f;
+  if (!isnan(k) && k > 0) rc.pulsesPerGal = k;
+  if (!isnan(kp)) rc.kp = constrain(kp, 0, 10);
+  if (!isnan(ki)) rc.ki = constrain(ki, 0, 10);
+  rcSave();
+}
+
+void rateSetup() {
+  pinMode(RC_PIN_FLOW, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(RC_PIN_FLOW), rcOnPulse, RISING);
+
+  RcSettings s;
+  EEPROM.get(RC_EEPROM_ADDR, s);
+  if (s.magic == RC_MAGIC && s.gpa >= RC_GPA_MIN && s.gpa <= RC_GPA_MAX &&
+      s.pulsesPerGal > 0 && s.ratePins <= 1) rc = s;
+  rc.enabled = 0;  // A saved ON state never starts application automatically after a power-up.
+  rcAssignPins();
+  if (rc.ratePins) rcRatePinsSetup();
+  rcClose();
+}
+
+void rateLoop() {
+  uint32_t now = millis();
+  if (now - rcLastLoop < RC_LOOP_MS) return;
+  float dt = (now - rcLastLoop) / 1000.0f;
+  rcLastLoop = now;
+
+  if (!rc.ratePins) {
+    rcTargetGPM = 0;
+    rcFlowGPM = 0;
+    rcPsi = 0;
+    rcClose();
+    return;
+  }
+
+  noInterrupts();
+  uint32_t p = rcPulses;
+  interrupts();
+  rcFlowGPM = ((p - rcLastPulses) / rc.pulsesPerGal) / (dt / 60.0f);
+  rcLastPulses = p;
+
+  float mph = gpsSpeed * 0.621371f;
+  static uint32_t lastAog = 0;
+  if (now - lastAog >= 1000) { lastAog = now; rcSendAog(); }
+  rcPsi = (analogRead(RC_PIN_PRESS) * (3.3f / 1023.0f) * RC_PRESS_DIV - 0.5f) / 4.0f * RC_PSI_FULL;
+  bool aogOk = (now - rcLastAog) < 1000;
+  bool wanted = relay & 0x3F;              // any of sections 1-6 requests product
+
+  if (!(rc.enabled && aogOk && wanted && mph >= RC_MIN_MPH && rcPsi < RC_PSI_ALARM)) {
+    rcTargetGPM = 0;
+    rcClose();
+    return;
+  }
+
+  digitalWrite(RC_PIN_PUMP, HIGH);
+  rcPumpOn = true;
+  rcTargetGPM = rc.gpa * mph * RC_WIDTH_IN / 5940.0f;
+  float err = rcTargetGPM - rcFlowGPM;
+  rcInteg = constrain(rcInteg + err * dt, -2.0f, 2.0f);
+  float out = rc.kp * err + rc.ki * rcInteg;   // valve drive, -1..1
+  digitalWrite(RC_PIN_DIR, out >= 0);
+  rcDuty = constrain(fabsf(out) * 100.0f, 0.0f, 100.0f);
+  analogWrite(RC_PIN_PWM, (int)(rcDuty * 2.55f));
+}

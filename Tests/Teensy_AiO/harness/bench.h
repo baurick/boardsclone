@@ -457,6 +457,7 @@ public:
     double   radioCredit = 0;
     bool     cableIn = true;            // the module's network cable
     bool     tabletOnNet = true;
+    bool     ratePins = false;          // pins 2/3/4 belong to rate control, not the steering valve
 
     // the module's steering, read from its pins / CAN frames
     bool     outputActive() const;      // anything that can move the wheels: a PWM, the valve relay, the Keya enabled

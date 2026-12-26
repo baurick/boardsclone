@@ -65,13 +65,13 @@
 //Connect ground only for cytron, Connect Ground and +5v for IBT2
 
 //Dir1 for Cytron Dir, Both L and R enable for IBT2
-#define DIR1_RL_ENABLE  4
+uint8_t DIR1_RL_ENABLE = 4;  // RateControl: pin owner selects the standard pins or unused pads 42-44
 
 //PWM1 for Cytron PWM, Left PWM for IBT2
-#define PWM1_LPWM  2
+uint8_t PWM1_LPWM = 2;
 
 //Not Connected for Cytron, Right PWM for IBT2
-#define PWM2_RPWM  3
+uint8_t PWM2_RPWM = 3;
 
 //--------------------------- Switch Input Pins ------------------------
 #define STEERSW_PIN 32
@@ -176,6 +176,8 @@ bool guidanceStatusChanged = false;
 
 //speed sent as *10
 float gpsSpeed = 0;
+uint32_t lastAogSpeedMs = 0;
+bool aogSpeedSeen = false;
 // AiO_WEB: the program's speed while it still arrives (a steering packet, PGN 254, in the last second, as the speed
 // pulse output asks), 0 once it is silent. For what asks "is the tractor moving?" and for the web page: gpsSpeed keeps
 // the last speed of a program closed while driving, so a parked tractor went on "moving" (no firmware update, no TM171
@@ -252,6 +254,28 @@ void steerConfigInit()
 	}
 }
 
+void autosteerOutputPinsSetup()
+{
+	if (PWM_Frequency == 0)
+	{
+		analogWriteFrequency(PWM1_LPWM, 490);
+		analogWriteFrequency(PWM2_RPWM, 490);
+	}
+	else if (PWM_Frequency == 1)
+	{
+		analogWriteFrequency(PWM1_LPWM, 122);
+		analogWriteFrequency(PWM2_RPWM, 122);
+	}
+	else if (PWM_Frequency == 2)
+	{
+		analogWriteFrequency(PWM1_LPWM, 3921);
+		analogWriteFrequency(PWM2_RPWM, 3921);
+	}
+
+	// Keep pulled high and drag low to activate, noise free safe.
+	pinMode(DIR1_RL_ENABLE, OUTPUT);
+}
+
 void steerSettingsInit()
 {
 	// for PWM High to Low interpolator
@@ -308,33 +332,11 @@ static void steerStoredCheck()
 
 void autosteerSetup()
 {
-	//PWM rate settings. Set them both the same!!!!
-	/*  PWM Frequency ->
-		 490hz (default) = 0
-		 122hz = 1
-		 3921hz = 2
-	*/
-	if (PWM_Frequency == 0)
-	{
-		analogWriteFrequency(PWM1_LPWM, 490);
-		analogWriteFrequency(PWM2_RPWM, 490);
-	}
-	else if (PWM_Frequency == 1)
-	{
-		analogWriteFrequency(PWM1_LPWM, 122);
-		analogWriteFrequency(PWM2_RPWM, 122);
-	}
-	else if (PWM_Frequency == 2)
-	{
-		analogWriteFrequency(PWM1_LPWM, 3921);
-		analogWriteFrequency(PWM2_RPWM, 3921);
-	}
-
 	//keep pulled high and drag low to activate, noise free safe
 	pinMode(WORKSW_PIN, INPUT_PULLUP);
 	pinMode(STEERSW_PIN, INPUT_PULLUP);
 	pinMode(REMOTE_PIN, INPUT_PULLUP);
-	pinMode(DIR1_RL_ENABLE, OUTPUT);
+	autosteerOutputPinsSetup();
 
 	// Disable digital inputs for analog input pins
 	pinMode(CURRENT_SENSOR_PIN, INPUT_DISABLE);
@@ -519,12 +521,12 @@ void autosteerLoop()
 		// The time is kept with msStamp() (zSafety.ino): never 0 and never ahead of currentTime.
 		static uint32_t pressureHighMs = 0, keyaHighMs = 0, currentHighMs = 0;
 		const uint32_t kickDelayMs = (uint32_t)cfg.currentKickX10ms * 10;   // Settings > Steering, kickout delay
-		if (!steerConfig.PressureSensor) pressureHighMs = 0;
+		if (!steerConfig.PressureSensor || rcOwnsPins()) pressureHighMs = 0;
 		if (!steerConfig.CurrentSensor || !isKeya) keyaHighMs = 0;
 		if (!steerConfig.CurrentSensor || isKeya) currentHighMs = 0;
 
 		// Pressure sensor?
-		if (steerConfig.PressureSensor)
+		if (steerConfig.PressureSensor && !rcOwnsPins())
 		{
 			sensorSample = (float)analogRead(PRESSURE_SENSOR_PIN);
 			sensorSample *= 0.25;
@@ -605,10 +607,11 @@ void autosteerLoop()
 		}
 
 		// the value for the web page (zSafety.ino): the kickout sensor, or else the pressure input
-		if (steerConfig.PressureSensor || steerConfig.CurrentSensor) sensorViewNote(sensorReading);
-		else sensorViewNote(pressureFiltered((float)analogRead(PRESSURE_SENSOR_PIN) * 0.25f));
+		if ((steerConfig.PressureSensor && !rcOwnsPins()) || steerConfig.CurrentSensor) sensorViewNote(sensorReading);
+		else sensorViewNote(pressureFiltered(0));
 		// AiO_WEB: at its limit with autosteer off: it can never come on, said when the program asks (zSafety.ino)
-		kickRestNote((steerConfig.PressureSensor || (steerConfig.CurrentSensor && !isKeya)) && sensorReading >= steerConfig.PulseCountMax);
+		kickRestNote(((steerConfig.PressureSensor && !rcOwnsPins()) || (steerConfig.CurrentSensor && !isKeya)) &&
+		             sensorReading >= steerConfig.PulseCountMax);
 
 		remoteSwitch = digitalRead(REMOTE_PIN); //read auto steer enable switch open = 0n closed = Off
 
@@ -973,6 +976,8 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 				steerNote254();                // last steering data (zSafety.ino)
 				gpsSpeed = ((float)(autoSteerUdpData[5] | autoSteerUdpData[6] << 8)) * 0.1;
 				gpsSpeedUpdateTimer = 0;
+				lastAogSpeedMs = millis();
+				aogSpeedSeen = true;
 
 				prevGuidanceStatus = guidanceStatus;
 
@@ -1007,6 +1012,7 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 
 				//Bit 11
 				relay = autoSteerUdpData[11];
+				rcMarkAog();                 // RateControl.ino
 
 				//Bit 12
 				relayHi = autoSteerUdpData[12];
