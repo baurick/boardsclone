@@ -2,6 +2,8 @@
 
 Hardware and firmware for the AgOpenGPS **AiO v4.5** autosteer boards (Micro and Standard), plus section controllers for a field sprayer and a no-till seed drill. Everything here works with [AgOpenWeb](https://github.com/AgOpenGPS-Official/AgOpenWeb) and [AgOpenGPS](https://github.com/AgOpenGPS-Official/AgOpenGPS).
 
+Web site (simulator): **[baurick.github.io/boardsclone](https://baurick.github.io/boardsclone/)**
+
 > [!WARNING]
 > This firmware steers a tractor. Test every new version on the bench before you use it in the field. It comes with no warranty.
 
