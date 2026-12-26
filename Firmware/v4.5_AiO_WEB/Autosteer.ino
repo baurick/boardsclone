@@ -176,6 +176,8 @@ bool guidanceStatusChanged = false;
 
 //speed sent as *10
 float gpsSpeed = 0;
+uint32_t lastAogSpeedMs = 0;
+bool aogSpeedSeen = false;
 // AiO_WEB: the program's speed while it still arrives (a steering packet, PGN 254, in the last second, as the speed
 // pulse output asks), 0 once it is silent. For what asks "is the tractor moving?" and for the web page: gpsSpeed keeps
 // the last speed of a program closed while driving, so a parked tractor went on "moving" (no firmware update, no TM171
@@ -974,6 +976,8 @@ void programPacket(uint8_t* udpPacket, int got, IPAddress from, bool viaXiao)
 				steerNote254();                // last steering data (zSafety.ino)
 				gpsSpeed = ((float)(autoSteerUdpData[5] | autoSteerUdpData[6] << 8)) * 0.1;
 				gpsSpeedUpdateTimer = 0;
+				lastAogSpeedMs = millis();
+				aogSpeedSeen = true;
 
 				prevGuidanceStatus = guidanceStatus;
 

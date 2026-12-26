@@ -1623,7 +1623,7 @@ static bool ratePinChangeMoving()
 {
     if (cfg.simMode) return false;
     const uint32_t now = millis();
-    const bool aogFresh = gpsSpeedUpdateTimer < PROGRAM_KMH_FRESH_MS;
+    const bool aogFresh = aogSpeedSeen && now - lastAogSpeedMs < PROGRAM_KMH_FRESH_MS;
     const bool gpsFresh = ggaMs && now - ggaMs < 2500 && speedSource != '-';
     if (!aogFresh && !gpsFresh) return true;
     return (aogFresh && programKmh() > 0.1f) || (gpsFresh && lastSpeedKmh > 0.1f);

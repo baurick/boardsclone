@@ -516,11 +516,10 @@ void World::setUpProgram()
 
 bool World::relayOn() const
 {
-    // pin 3 drives the valve relay: on when the firmware drives it to the "steering" level for the configuration
-    // the hardware is wired for (Invert relays off: HIGH)
+    // Pin 3 drives the valve relay. The firmware's "relay active high" setting selects LOW as the steering level.
     const auto& d = aio.dev;
-    if (!aio.on() || d.mode[PIN_PWM2] != OUTPUT || d.pwm[PIN_PWM2] > 0) return false;
-    return d.level[PIN_PWM2] == HIGH;
+    if (ratePins || !aio.on() || d.mode[PIN_PWM2] != OUTPUT || d.pwm[PIN_PWM2] > 0) return false;
+    return d.level[PIN_PWM2] != aow.sc.relayActiveHigh;
 }
 
 static int duty(const fake::Device& d, int pin)
@@ -1589,11 +1588,18 @@ fake::TcpConn* World::tcpConnect(uint16_t port)
 Http World::http(const std::string& method, const std::string& path, const std::string& body,
                  const std::vector<std::string>& headers, uint32_t timeoutMs)
 {
+    const bool pinChange = method == "POST" && path == "/api/rate" &&
+                           (body == "pins=0" || body == "pins=1");
+    const bool wantsRatePins = body == "pins=1";
+    const bool wasRatePins = ratePins;
+    if (pinChange && wantsRatePins) ratePins = true;
     std::string r = method + " " + path + " HTTP/1.1\r\nHost: 192.168.5.126\r\n";
     for (auto& x : headers) r += x + "\r\n";
     if (method == "POST") r += "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
     r += "Connection: close\r\n\r\n" + body;
-    return httpRaw(r, timeoutMs);
+    const Http response = httpRaw(r, timeoutMs);
+    if (pinChange) ratePins = response.code == 200 ? wantsRatePins : wasRatePins;
+    return response;
 }
 
 Http World::httpXiaoRaw(const std::string& request, uint32_t timeoutMs, bool sayGone)

@@ -119,10 +119,15 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
     const Http rateStatus = w.http("GET", "/api/rate");
     must("pins-rate", pins.code == 200 && rateStatus.json["pins"].num() == 1 && w.aio.dev.mode[44] == OUTPUT,
          "Stopped, assigns pins 2/3/4 to rate control and the steering direction to pad 44");
+    w.aow.sc.relayActiveHigh = true;
+    w.aow.send251();
+    w.run(100);
     pins = w.http("POST", "/api/rate", "pins=0");
     const Http steerStatus = w.http("GET", "/api/rate");
-    must("pins-steering", pins.code == 200 && steerStatus.json["pins"].num() == 0 && w.aio.dev.mode[4] == OUTPUT,
-         "Stopped, restores non-Keya steering to pins 2/3/4");
+    const bool relayOff = kit == Kit::Um982Keya || w.aio.dev.level[3] == HIGH;
+    must("pins-steering", pins.code == 200 && steerStatus.json["pins"].num() == 0 &&
+         w.aio.dev.mode[4] == OUTPUT && relayOff,
+         "Stopped, restores pins 2/3/4 and the configured active-high relay's off level");
     w.tractor.kmh = 0.5f;
     w.run(1500);
     pins = w.http("POST", "/api/rate", "pins=1");
