@@ -16,7 +16,6 @@
 # XIAO programs; a module page also gets its implement (window.SIM_IMPL). Writes:
 #   index.html          the start page (index.html here, with the versions and the commit filled in)
 #   teensy/index.html   the Teensy page
-#   teensy/rate/index.html  the Teensy's rate control page (RATE_PAGE in zWeb.ino)
 #   xiao/index.html     the XIAO page
 #   sprayer/index.html  the sprayer module's page
 #   seeder/index.html   the seed drill module's page
@@ -246,7 +245,7 @@ def main():
              "um982d": um982d, "um982s": um982s, "xiaoBin": xiao_bin, "xiaoBuilt": xiao_built, "sprayer": sprayer, "seeder": seeder}
     head = "<script>window.SIM_BUILD=%s;</script>\n" % json.dumps(build, ensure_ascii=False).replace("</", "<\\/")
     pages = {   # folder: the page, its raw string, its script, the implement it is for (a module page)
-        "teensy": (os.path.join(fw, "zWebPage.h"), "WEB_PAGE", "sim-teensy.js", ""),
+        "teensy": (os.path.join(fw, "zWebPage.h"), "WEB_PAGE", "sim-teensy.js sim-rate.js", ""),
         "xiao": (os.path.join(xiao, "xPage.h"), "XIAO_PAGE", "sim-xiao.js", ""),
         "sprayer": (os.path.join(SPRAYER, "sPage.h"), "SPRAYER_PAGE", "sim-sprayer.js", "sprayer"),
         "seeder": (os.path.join(SEEDER, "dPage.h"), "SEEDER_PAGE", "sim-seeder.js", "seeder"),
@@ -256,18 +255,11 @@ def main():
     os.makedirs(out)
     for name, (path, var, script, impl) in pages.items():
         page_head = head + ("<script>window.SIM_IMPL=%s;</script>\n" % json.dumps(impl) if impl else "")
-        html = inject(raw_string(path, var), page_head + '<script src="../sim-common.js"></script>\n<script src="../%s"></script>\n' % script,
+        html = inject(raw_string(path, var), page_head + '<script src="../sim-common.js"></script>\n' + "".join('<script src="../%s"></script>\n' % j for j in script.split()),
                       os.path.relpath(path, ROOT))
         os.makedirs(os.path.join(out, name))
         with open(os.path.join(out, name, "index.html"), "w", encoding="utf-8") as f:
             f.write(html)
-    # the Teensy's rate control page (GET /rate, RATE_PAGE in zWeb.ino), a string of its own, one folder down
-    rate_path = os.path.join(fw, "zWeb.ino")
-    html = inject(c_strings(rate_path, "RATE_PAGE"), head + '<script src="../../sim-common.js"></script>\n<script src="../../sim-rate.js"></script>\n',
-                  os.path.relpath(rate_path, ROOT))
-    os.makedirs(os.path.join(out, "teensy", "rate"))
-    with open(os.path.join(out, "teensy", "rate", "index.html"), "w", encoding="utf-8") as f:
-        f.write(html)
     for js in ("sim-common.js", "sim-teensy.js", "sim-rate.js", "sim-xiao.js", "sim-sprayer.js", "sim-seeder.js"):
         shutil.copy(os.path.join(HERE, js), out)
     # the AgOpenGPS settings page: plain files, nothing from the firmware (README.md, "Set up AgOpenGPS from your measures")

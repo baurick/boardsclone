@@ -1845,37 +1845,39 @@ async function modulePagesMore(browser, port) {
  }
 }
 
-// the Teensy's rate control page (RATE_PAGE in zWeb.ino): the target moved and kept, the system on with the pump running, the target
+// the Teensy page's Rate tab: the target moved and kept, the system on with the pump running, the target
 // held at its ends (5 to 20), the pins refused while the tractor drives and changed with it parked
 async function ratePage(browser, port) {
- let what = "Rate page";
- let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/rate/", what);
- await expectSoon(pg, what, "#gpa", /^10\.0$/);
- await expect(pg, what, "#en", /^OFF$/);
- await expect(pg, what, "#m", /^off$/);
- await pg.click("button:text-is('+5')");
- await expectSoon(pg, what, "#gpa", /^15\.0$/);
- await pg.click("button:text-is('+5')"); await pg.click("button:text-is('+5')");
- await expectSoon(pg, what, "#gpa", /^20\.0$/);
- await pg.click("button.act");
- await expectSoon(pg, what, "#en", /^ON$/);
- await expectSoon(pg, what, "#m", /^RUNNING$/);
- await expectSoon(pg, what, "#mph", /^5\.0$/);
- await expectSoon(pg, what, "#ap", /^(19\.[5-9]|20\.[0-5])$/, 8000);
+ let what = "Rate tab";
+ let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/", what);
+ await pg.click('nav button[data-t="rate"]');
+ await expectSoon(pg, what, "#rateGpa", /^10\.0$/);
+ await expect(pg, what, "#rateEn", /^OFF$/);
+ await expect(pg, what, "#rateM", /^off$/);
+ await pg.click("#t-rate button:text-is('+5')");
+ await expectSoon(pg, what, "#rateGpa", /^15\.0$/);
+ await pg.click("#t-rate button:text-is('+5')"); await pg.click("#t-rate button:text-is('+5')");
+ await expectSoon(pg, what, "#rateGpa", /^20\.0$/);
+ await pg.click("#t-rate button.act >> text=System ON");
+ await expectSoon(pg, what, "#rateEn", /^ON$/);
+ await expectSoon(pg, what, "#rateM", /^RUNNING$/);
+ await expectSoon(pg, what, "#rateMph", /^5\.0$/);
+ await expectSoon(pg, what, "#rateAp", /^(19\.[5-9]|20\.[0-5])$/, 8000);
  await shot(pg, "teensy-rate");
- await pg.click("button.sm >> text=Non-Keya steering");
- await expectSoon(pg, what, "#pinNote", /^autosteer is engaged/);
- await expect(pg, what, "#pinOwner", /^Rate control$/);
+ await pg.click("#t-rate button.sm >> text=Non-Keya steering");
+ await expectSoon(pg, what, "#ratePinNote", /^autosteer is engaged/);
+ await expect(pg, what, "#ratePinOwner", /^Rate control$/);
  await pg.close();
- what = "Rate page, parked";
- pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/rate/?park=1", what);
- await pg.click("button.act");
+ what = "Rate tab, parked";
+ pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1", what);
+ await pg.click('nav button[data-t="rate"]');
+ await pg.click("#t-rate button.act >> text=System ON");
  await pg.waitForTimeout(1200);
- await expect(pg, what, "#m", /^off$/);
- await expect(pg, what, "#mph", /^0\.0$/);
- await pg.click("button.sm >> text=Non-Keya steering");
- await expectSoon(pg, what, "#pinOwner", /^Non-Keya steering$/);
- await expect(pg, what, "#en", /^OFF \(pins assigned to steering\)$/);
+ await expect(pg, what, "#rateM", /^off$/);
+ await expect(pg, what, "#rateMph", /^0\.0$/);
+ await pg.click("#t-rate button.sm >> text=Non-Keya steering");
+ await expectSoon(pg, what, "#ratePinOwner", /^Non-Keya steering$/);
+ await expect(pg, what, "#rateEn", /^OFF \(pins assigned to steering\)$/);
  await pg.close();
 }
 

@@ -38,6 +38,7 @@ S.hook((method, path, q, body) => {
  // the receiver bridge has the loop: only its own POSTs and a restart (zWeb.ino webDispatch)
  if (post && M.st.pass && path !== "/api/rxpass" && path !== "/api/reboot") r = S.err(409, "the receiver bridge is on (GPS tab): stop it first");
  else if (get && path === "/api/status") r = S.ok(M.status(true));
+ else if (path === "/api/rate") r = S.rateRoute(method, path, q, body);
  else if (get && path === "/api/log") r = S.ok(M.log(after));
  else if (get && path === "/api/settings") r = S.ok(M.settingsJson());
  else if (post && path === "/api/settings") r = M.settingsPost(b);

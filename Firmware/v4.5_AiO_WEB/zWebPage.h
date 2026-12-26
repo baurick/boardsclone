@@ -119,6 +119,13 @@ input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);bor
 details.card summary{cursor:pointer;color:var(--mute);font-size:13.5px}
 .rpName{overflow-wrap:anywhere;text-align:right;max-width:58%}
 progress{width:100%;height:14px}
+.rateBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.rateBtns button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:64px;font:inherit;font-size:24px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.rateBtns button.act{border:0;background:var(--acc);color:var(--accInk)}.rateBtns button.off{border-color:var(--bad);color:var(--bad)}
+.rateBtns button.sm{grid-column:1/-1;min-height:48px;font-size:16px}.rateBtns3{grid-template-columns:1fr 1fr 1fr}.rateBtns3 button{min-height:48px;font-size:16px}
+.rateIn{display:block;color:var(--mute);margin:8px 0 2px}.rateIn+input{font:inherit;font-size:18px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#rateCv{display:block;width:100%;height:calc(100vh - 330px);min-height:200px;background:var(--soft);border-radius:8px}
+.rateLg{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0;color:var(--mute)}.rateLg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .hidden{display:none!important}
 /* implement mode (README "Implement mode"): the cards and options of steering and of the program's sentences are not shown */
 .impl .noImpl{display:none!important}
@@ -164,7 +171,7 @@ p.chk{text-align:right;margin:4px 0 0}
 <body>
 <div id="top">
 <header><span class="dot" id="dot" title="No answer from the module"></span><h1 id="ttl">Teensy · connecting…</h1><span class="sub" id="hdr"></span><a class="tbtn" id="guide" href="https://renatorgr.github.io/AgOpenWeb-Fork-Doc/modules/steer-module-page/" target="_blank" rel="noopener" title="What this tab does, with pictures (needs internet)">Guide</a><button class="tbtn" id="theme" type="button" title="Light / dark">☀</button></header>
-<nav id="nav"><button data-t="status" class="on">Status</button><button data-t="log">Messages</button><button data-t="settings">Settings</button><button data-t="gps">GPS</button><button data-t="imu" id="navImu" class="hidden">IMU</button><button data-t="machine" id="navMach" class="hidden">Machine</button><button data-t="can" id="navCan" class="noImpl hidden">CAN</button><button data-t="firmware">Firmware</button></nav>
+<nav id="nav"><button data-t="status" class="on">Status</button><button data-t="log">Messages</button><button data-t="settings">Settings</button><button data-t="gps">GPS</button><button data-t="imu" id="navImu" class="hidden">IMU</button><button data-t="machine" id="navMach" class="hidden">Machine</button><button data-t="rate">Rate</button><button data-t="can" id="navCan" class="noImpl hidden">CAN</button><button data-t="firmware">Firmware</button></nav>
 </div>
 <main>
 
@@ -267,6 +274,37 @@ p.chk{text-align:right;margin:4px 0 0}
    <dt>Main switch</dt><dd id="mMain">–</dd><dt>Rate</dt><dd id="mRate">–</dd><dt>Alarms</dt><dd id="mAlarms">–</dd><dt>Last PGN 160 · 161</dt><dd id="mSprayAgo">–</dd></dl>
   <p class="note">Pressure, flow, total and main switch from its PGN 160; rate and alarms from its PGN 161 (ISOBUS process data, as AgOpenWeb reads them).</p></div>
 </div>
+</section>
+
+<section id="t-rate" class="hidden">
+<div class="grid">
+ <div class="card"><h2>Target rate</h2>
+  <div><span class="big" id="rateGpa" style="font-size:44px">–</span> <span class="note">gal/ac</span></div>
+  <div class="rateBtns"><button type="button" class="rateB" data-rate="adj" data-v="-1">-1</button><button type="button" class="rateB" data-rate="adj" data-v="1">+1</button>
+   <button type="button" class="rateB" data-rate="adj" data-v="-5">-5</button><button type="button" class="rateB" data-rate="adj" data-v="5">+5</button></div>
+  <div class="rateBtns"><button type="button" class="act" data-rate="en" data-v="1">System ON</button><button type="button" class="off" data-rate="en" data-v="0">System OFF</button></div></div>
+ <div class="card"><h2>Pin assignment</h2><dl><dt>Pins 2/3/4</dt><dd id="ratePinOwner">–</dd></dl>
+  <div class="rateBtns"><button type="button" class="sm" data-rate="pins" data-v="1">Rate control</button><button type="button" class="sm" data-rate="pins" data-v="0">Non-Keya steering</button></div>
+  <p class="note" id="ratePinNote">Change assignments only with the tractor stopped and autosteer off.</p></div>
+ <div class="card"><h2>Status</h2><dl><dt>System</dt><dd id="rateEn">–</dd><dt>Pump</dt><dd id="rateM">–</dd><dt>AOG link</dt><dd id="rateAog">–</dd>
+  <dt>Speed</dt><dd><span id="rateMph">–</span> mph</dd><dt>Flow target</dt><dd><span id="rateTg">–</span> gpm</dd>
+  <dt>Flow actual</dt><dd><span id="rateFl">–</span> gpm</dd><dt>Applied</dt><dd><span id="rateAp">–</span> gal/ac</dd>
+  <dt>Pressure</dt><dd><span id="ratePs">–</span> psi</dd><dt>Valve drive</dt><dd><span id="rateDu">–</span> %</dd></dl></div>
+ <div class="card"><h2>Calibration</h2><label class="rateIn" for="rateK">Pulses/gal</label><input id="rateK" inputmode="decimal">
+  <label class="rateIn" for="rateKp">Kp</label><input id="rateKp" inputmode="decimal"><label class="rateIn" for="rateKi">Ki</label><input id="rateKi" inputmode="decimal">
+  <div class="row"><button class="act" type="button" data-rate="cal">Save</button></div></div>
+ <div class="card" style="grid-column:1/-1"><h2>Applied nitrogen map</h2><canvas id="rateCv"></canvas>
+  <div class="rateLg"><span><i style="background:#42a5f5"></i>lowest rate</span><span><i style="background:#66bb6a"></i>middle</span>
+   <span><i style="background:#ef5350"></i>highest rate</span><span id="rateMn"></span></div>
+  <div class="rateBtns rateBtns3"><button type="button" class="rateB" data-rate="csv">Save CSV</button><button type="button" class="rateB" data-rate="gj">Save GeoJSON</button><button type="button" class="off" id="rateClr" data-rate="clr">Clear</button></div></div>
+</div>
+<details class="card" style="margin-top:12px"><summary><b>How to calibrate</b></summary><ol>
+ <li><b>Flow meter (Pulses/gal):</b> use water with lines connected. Run the pump into a bucket at steady flow, time it and measure the gallons caught. New Pulses/gal = old Pulses/gal x (Flow actual shown / true flow). True flow = gal caught / minutes timed. Repeat until Flow actual matches the bucket within 2%. Many meters print a K-factor; use it as the start.</li>
+ <li><b>Speed check:</b> confirm Speed matches the tractor and AOG link says ok.</li>
+ <li><b>Rate check:</b> set Target, drive or fake speed, and confirm Applied is near Target. Catch the output of all 6 rows for 1 min and compare with Flow target.</li>
+ <li><b>Tune Kp/Ki:</b> Kp reacts fast; raise until Valve drive just starts to hunt, then drop 30%. Ki removes the steady error; raise slowly. Defaults Kp 0.8, Ki 0.4. Press Save.</li>
+ <li><b>Pressure:</b> check psi against a gauge; adjust RC_PRESS_DIV in code if off.</li>
+ <li>Recheck Pulses/gal with UAN, since it is thicker than water (about 1.28 specific gravity); turbine meters read a few % off.</li></ol></details>
 </section>
 
 <section id="t-can" class="hidden">
@@ -1612,6 +1650,7 @@ function show(t){
  for(const s of document.querySelectorAll("main>section"))s.classList.toggle("hidden",s.id!=="t-"+t);
  if(t==="settings"){loadSettings();if(!noteLoaded)loadNote();}
  if(t==="gps"){pollGps();pollRp();}
+ if(t==="rate"){rateDraw();rateAsk();}
  if(t==="log"){const b=$("log");b.scrollTop=b.scrollHeight;}
 }
 $("nav").addEventListener("click",e=>{if(e.target.dataset.t)show(e.target.dataset.t);});
@@ -2036,6 +2075,54 @@ $("crGo").addEventListener("click",crRun);
 $("crNext").addEventListener("click",()=>{if(cr&&!cr.stop)crNextStep();});
 $("crStop").addEventListener("click",()=>{if(cr)cr.stop="done";});
 
+// ---- the Teensy's nitrogen rate control (RateControl.ino, /api/rate); the applied map is kept on this device
+let rateG=10,rateP=[],rateCur=null,rateDirty=0,rateClrT=0,rateFilled=false;
+try{rateP=JSON.parse(localStorage.getItem("nmap")||"[]").map(p=>p.length>5?[p[0],p[1],p[2],p[3],p[5]]:p);}catch(e){}
+function rateSave(){try{localStorage.setItem("nmap",JSON.stringify(rateP));rateDirty=0;}catch(e){$("rateMn").textContent="Storage full: save the file, then clear";}}
+function rateRec(d){
+ if(!d.fix||!d.lat)return;rateCur=[d.lat,d.lon];if(!d.m||d.ap<=0)return;const n=rateP.length;
+ if(n){const l=rateP[n-1],dy=(d.lat-l[1])*111195,dx=(d.lon-l[2])*111195*Math.cos(d.lat*Math.PI/180);if(dx*dx+dy*dy<4)return;}
+ rateP.push([Math.round(Date.now()/1000),d.lat,d.lon,d.ap,d.mph]);if(++rateDirty>=10)rateSave();if(tab==="rate")rateDraw();
+}
+function rateDraw(){
+ const c=$("rateCv"),w=c.clientWidth,h=c.clientHeight,r=window.devicePixelRatio||1;c.width=w*r;c.height=h*r;const x=c.getContext("2d");x.scale(r,r);
+ if(!rateP.length){$("rateMn").textContent="";x.fillStyle="#888";x.font="18px sans-serif";x.fillText("No points yet: drive with the pump running",20,40);return;}
+ const a=rateP.slice();if(rateCur)a.push([0,rateCur[0],rateCur[1]]);let la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9,sum=0,r0=1e9,r1=-1e9;
+ for(const p of a){la0=Math.min(la0,p[1]);la1=Math.max(la1,p[1]);lo0=Math.min(lo0,p[2]);lo1=Math.max(lo1,p[2]);}
+ for(const p of rateP){sum+=p[3];r0=Math.min(r0,p[3]);r1=Math.max(r1,p[3]);}
+ const m=(la0+la1)/2,n=(lo0+lo1)/2,k=Math.cos(m*Math.PI/180),sc=Math.min((w-40)/Math.max((lo1-lo0)*k,2e-5),(h-40)/Math.max(la1-la0,2e-5));
+ const X=v=>w/2+(v-n)*k*sc,Y=v=>h/2-(v-m)*sc;
+ for(const p of rateP){const q=r1>r0?(p[3]-r0)/(r1-r0):.5;x.fillStyle=q<.33?"#42a5f5":q>.66?"#ef5350":"#66bb6a";x.beginPath();x.arc(X(p[2]),Y(p[1]),4,0,7);x.fill();}
+ if(rateCur){x.strokeStyle="#888";x.lineWidth=3;x.beginPath();x.arc(X(rateCur[1]),Y(rateCur[0]),9,0,7);x.stroke();}
+ $("rateMn").textContent=rateP.length+" points, "+r0.toFixed(1)+" to "+r1.toFixed(1)+" gal/ac, average "+(sum/rateP.length).toFixed(1);
+}
+function rateDl(f,t,v){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:t}));a.download=f;document.body.appendChild(a);a.click();a.remove();}
+const rateFn=e=>"nitrogen-applied-"+new Date().toISOString().slice(0,10)+"."+e,rateIso=p=>new Date(p[0]*1000).toISOString();
+function rateCsv(){let t="time_utc,lat,lon,applied_gal_ac,speed_mph\r\n";for(const p of rateP)t+=rateIso(p)+","+p[1].toFixed(7)+","+p[2].toFixed(7)+","+p[3]+","+p[4]+"\r\n";rateDl(rateFn("csv"),"text/csv",t);}
+function rateGj(){rateDl(rateFn("geojson"),"application/geo+json",JSON.stringify({type:"FeatureCollection",features:rateP.map(p=>({type:"Feature",geometry:{type:"Point",coordinates:[p[2],p[1]]},properties:{time:rateIso(p),applied_gal_ac:p[3],speed_mph:p[4]}}))}));}
+function rateClear(){const b=$("rateClr");if(!rateClrT){b.textContent="Tap again to clear";rateClrT=setTimeout(()=>{rateClrT=0;b.textContent="Clear";},4000);return;}
+ clearTimeout(rateClrT);rateClrT=0;b.textContent="Clear";rateP=[];rateSave();rateDraw();}
+function rateShow(d){
+ if(!d.ok)return;rateRec(d);rateG=d.gpa;$("rateGpa").textContent=d.gpa.toFixed(1);
+ $("rateEn").textContent=d.pins?(d.en?"ON":"OFF"):"OFF (pins assigned to steering)";$("rateEn").className=d.pins&&d.en?"ok":"bad";
+ $("ratePinOwner").textContent=d.pins?"Rate control":"Non-Keya steering";
+ $("ratePinNote").textContent=d.pins?"Rate control uses pins 2/3/4 and pressure input A10; non-Keya steering uses pads 42/43/44.":"Non-Keya steering uses pins 2/3/4 and pressure input A10 when enabled; rate-control outputs are disabled.";
+ $("rateM").textContent=d.m?"RUNNING":"off";$("rateAog").textContent=d.aog?"ok":"NO DATA";
+ $("rateMph").textContent=d.mph.toFixed(1);$("rateTg").textContent=d.tg.toFixed(2);$("rateFl").textContent=d.fl.toFixed(2);
+ $("rateAp").textContent=d.ap.toFixed(1);$("ratePs").textContent=d.ps.toFixed(0);$("rateDu").textContent=d.du.toFixed(0);
+ if(!rateFilled){rateFilled=true;$("rateK").value=d.k;$("rateKp").value=d.kp;$("rateKi").value=d.ki;}
+}
+async function rateAsk(b){
+ try{const d=await getJ("/api/rate",b?{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:b}:{});
+  if(d.ok)rateShow(d);else if(b)$("ratePinNote").textContent=d.error||"Request refused";}
+ catch(e){if(b)$("ratePinNote").textContent="Could not reach the module";}
+}
+$("t-rate").addEventListener("click",e=>{const b=e.target.closest("button[data-rate]");if(!b)return;const a=b.dataset.rate,v=b.dataset.v;
+ if(a==="adj")rateAsk("rate="+(rateG+(+v)));else if(a==="en")rateAsk("en="+v);else if(a==="pins")rateAsk("pins="+v);
+ else if(a==="cal")rateAsk("k="+$("rateK").value+"&kp="+$("rateKp").value+"&ki="+$("rateKi").value);
+ else if(a==="csv")rateCsv();else if(a==="gj")rateGj();else if(a==="clr")rateClear();});
+addEventListener("pagehide",rateSave);addEventListener("resize",()=>{if(tab==="rate")rateDraw();});
+
 // ---- one request at a time to the module, at 1 Hz
 let tickN=0;
 async function tick(){
@@ -2046,6 +2133,7 @@ async function tick(){
  if(!online)return;
  if(tab==="log"||tickN%5===0)await pollLog();
  if(tab==="gps"){await pollGps();await pollRp();if(Date.now()<umUntil)await pollUm();}
+ await rateAsk();                                      // the applied map keeps recording on any tab
  if(tab==="can"&&!cr)await pollCan();                  // (a recording has the module to itself)
 }
 // after a reload for a restart: the same tab, and the update's result

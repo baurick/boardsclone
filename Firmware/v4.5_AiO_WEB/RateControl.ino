@@ -5,7 +5,7 @@
    SPDX-License-Identifier: GPL-3.0-or-later
 */
 // Rate valve: PWM pin 2, direction pin 4; pump: pin 3. Flow meter: pin 38; pressure: A10.
-// The /rate page assigns pins 2-4 to rate control or non-Keya steering; see the README.
+// The Rate tab of the web page assigns pins 2-4 to rate control or non-Keya steering; see the README.
 
 #include <EEPROM.h>
 

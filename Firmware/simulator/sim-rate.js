@@ -1,11 +1,11 @@
-/* sim-rate.js - the web page simulator: the Teensy's rate control page (RATE_PAGE in zWeb.ino) with a pretend rate controller behind it.
+/* sim-rate.js - the web page simulator: the Teensy page's Rate tab (zWebPage.h) with a pretend rate controller behind it, called by sim-teensy.js's route.
    Part of AiO_WEB, Teensy 4.1 firmware for the AiO v4.5 boards (Firmware/simulator, see README.md there).
    Written 2026 by Claude (Anthropic) for renatorgr.
    The history of changes is in the README changelog and in the git log.
    Licence: GNU General Public License v3 or later (Firmware/v4.5_AiO_WEB/COPYING), WITHOUT ANY WARRANTY.
    SPDX-License-Identifier: GPL-3.0-or-later
 */
-// GET and POST /api/rate as zWeb.ino apiRateGet / apiRatePost answer them (the numbers and refusals of RateControl.ino:
+// S.rateRoute(): GET and POST /api/rate as zWeb.ino apiRateGet / apiRatePost answer them (the numbers and refusals of RateControl.ino:
 // rcApply, rcLastLoop), with made-up values: a tractor at 5 mph (or parked, ?park=1), the pump on when the system is ON,
 // the flow following the target, a position going up and down a field for the page's applied map.
 // When the firmware's JSON changes (a new field), change it here too: the page is always the newest one from the firmware.
@@ -35,7 +35,7 @@ function status() {
   fix: 1, lat: 52 + y / 111195, lon: 5 + (lane * 6) / (111195 * Math.cos(52 * Math.PI / 180))};
 }
 
-S.hook((method, path, q, body) => {
+S.rateRoute = (method, path, q, body) => {
  if (path !== "/api/rate") return null;
  if (method === "POST") {
   const f = S.form(body), v = {};
@@ -54,23 +54,5 @@ S.hook((method, path, q, body) => {
   sessionStorage.setItem(KEY, JSON.stringify(st));
  }
  return S.ok(status());
-});
-
-// a strip that says it is a simulator, and the page's Status link (the module's own page, "/") to the simulator's Teensy page
-const build = () => {
- const b = document.createElement("div");
- b.style.cssText = "padding:7px 16px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--mute)";
- b.id = "simBar";
- b.textContent = "SIMULATOR: made-up values, no module behind this page. " + (parked ? "The tractor is parked." : "The tractor drives at 5 mph with autosteer on.") +
-  " ";
- const a = document.createElement("a");
- a.href = "../" + location.search;a.textContent = "Teensy page";a.style.color = "var(--acc)";
- const o = document.createElement("a");
- o.href = location.pathname + (parked ? "" : "?park=1");o.textContent = parked ? "Drive" : "Park the tractor";o.style.cssText = "color:var(--acc);margin-left:12px";
- b.append(a, o);
- document.body.insertBefore(b, document.body.firstChild);
- const home = document.querySelector("nav a[href='/']");
- if (home) home.href = "../" + location.search;
 };
-if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();

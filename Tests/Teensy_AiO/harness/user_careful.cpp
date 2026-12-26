@@ -142,14 +142,17 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
     must("pins-engaged", pins.code == 409 && w.http("GET", "/api/rate").json["pins"].num() == 0,
          "Refuses to change pin assignment while autosteer is engaged");
     w.aio.resetLoopMax();
-    const char* pages[] = { "/", "/api/status", "/api/log", "/api/settings", "/api/diag", "/api/gps", "/api/um982", "/api/note", "/api/can", "/rate", "/api/rate" };
+    const char* pages[] = { "/", "/api/status", "/api/log", "/api/settings", "/api/diag", "/api/gps", "/api/um982", "/api/note", "/api/can", "/api/rate" };
     for (const char* p : pages)
     {
         const Http h = w.http("GET", p);
         must(std::string("page") + p, h.code == 200 || (h.code == 304 && !strcmp(p, "/")), std::string("GET ") + p + " answers",
              fmt("HTTP %d after %u ms, %zu bytes", h.code, h.ms, h.body.size()));
+        if (!strcmp(p, "/")) must("rate-tab", h.code == 200 && h.body.find("id=\"rateGpa\"") != std::string::npos,
+                                   "The main page contains the rate control tab");
         if (h.body.size() && h.body[0] == '{') must(std::string("json") + p, h.jsonOk, std::string("GET ") + p + " is valid JSON", h.body.substr(0, 200));
     }
+    must("rate-page-gone", w.http("GET", "/rate").code == 404, "The old rate page no longer exists");
     note("loop-pages", fmt("longest loop() while the pages were read: %.1f ms", w.aio.loopMaxUs / 1000.0));
     must("loop-pages", w.aio.loopMaxUs < 50000, "The pages do not hold the steering loop (no pass over 50 ms)", fmt("%.1f ms", w.aio.loopMaxUs / 1000.0));
     must("steering-on", w.engaged(), "Still steering after the pages");

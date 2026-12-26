@@ -111,10 +111,10 @@ Everything on the module pages works:
 
 ### The Teensy's rate control page
 
-The six-row nitrogen rate controller's own page (`/rate` on the module, `RATE_PAGE` in `zWeb.ino`) is at `teensy/rate/`, cut out of the firmware as it is. It has a strip at the top and its own pretend controller (`sim-rate.js`), with the numbers and refusals of `RateControl.ino` and `apiRatePost`:
+The six-row nitrogen rate controller is the **Rate** tab of the Teensy page (`teensy/`), cut out of the firmware as it is. Behind it is its own pretend controller (`sim-rate.js`), with the numbers and refusals of `RateControl.ino` and `apiRatePost`:
 
 - the target is held between 5 and 20 gal/ac; the system starts OFF; the pins start on rate control, so the page shows something
-- with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it; the Map tab draws the points as a drive up and down a field
+- with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it; the map on the tab draws the points as a drive up and down a field
 - changing the pin owner is refused while the tractor drives (autosteer engaged), and done with it parked (`?park=1`, or the strip's link)
 
 Not played: the pretend valve and its tuning (Kp and Ki are kept, nothing follows them).
@@ -130,7 +130,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
-| 26 Dec 2026 | The Teensy's nitrogen rate control page (`/rate`) is in the simulator, at [`teensy/rate/`](#the-teensys-rate-control-page). "Install from GitHub" and the site's links point at `baurick/boardsclone`. |
+| 26 Dec 2026 | The Teensy's nitrogen rate control is a Rate tab of the Teensy page in the simulator ([details](#the-teensys-rate-control-page)). "Install from GitHub" and the site's links point at `baurick/boardsclone`. |
 | 24 Dec 2026 | The check: on the Teensy page's Status and Machine tabs no value leaves its card, with the longest ones, in three columns and on a phone. A question box may take up to 5 s to open or close on a busy runner. |
 | 23 Dec 2026 | The IMU tab's start direction test: once switched on, a pretend start from standstill every minute (one in three in reverse), checked against the antennas with two of them. |
 | 22 Dec 2026 | Choice [CAN bus](#choosing-the-set-up): every steer-ready tractor the firmware knows; and [Steering](#choosing-the-set-up) by the tractor's own. Choice [Wheel IMU](#choosing-the-set-up): it can steer instead of the WAS. The check runs its two halves side by side. |
