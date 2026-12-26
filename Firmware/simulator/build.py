@@ -24,7 +24,7 @@
 #   firmware.json       what "Install from GitHub" offers: the Teensy .hex and the XIAO .bin files of that folder, each
 #                       with the date and time it was compiled, read from the file itself (the __DATE__ __TIME__ text
 #                       every program carries). The Teensy page and the XIAO page fetch it from
-#                       https://renatorgr.github.io/Boards/firmware.json, so a new build of the same version (4.5)
+#                       https://baurick.github.io/boardsclone/firmware.json, so a new build of the same version (4.5)
 #                       shows as new as soon as its file is on main. Also the sprayer and seed drill modules' .bin
 #                       ("sprayer", "seeder"), when the file is on main: its version, board and build date, read from the
 #                       text its /api/status answer starts with.

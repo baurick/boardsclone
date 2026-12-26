@@ -307,7 +307,7 @@ It has four tabs:
   - Network names and the module's answers go into the page as text, never as markup: a network name may hold `<` and `>`.
 - **Firmware**, as on the Teensy and XIAO pages. See [below](#the-firmware-tab).
 
-Without the board, the page can be tried in the [simulator](https://renatorgr.github.io/Boards/sprayer/), rebuilt from this code on every change.
+Without the board, the page can be tried in the [simulator](https://baurick.github.io/boardsclone/sprayer/), rebuilt from this code on every change.
 
 #### The dot at the top
 

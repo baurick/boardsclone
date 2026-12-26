@@ -62,7 +62,7 @@ It can also be installed from the Arduino IDE, by compiling the program (see the
 3. The box says what is inside → password → **Install**.
 
 - The WiFi settings are kept.
-- Or, when the phone has internet: **Firmware → Install from GitHub** downloads the right file from github.com/renatorgr/Boards by itself (see the program's README).
+- Or, when the phone has internet: **Firmware → Install from GitHub** downloads the right file from github.com/baurick/boardsclone by itself (see the program's README).
 
 ## Credits and licence
 

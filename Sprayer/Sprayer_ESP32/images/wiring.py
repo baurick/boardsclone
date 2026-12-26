@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # wiring.py - draws wiring.png, the wiring of the sprayer module, for the Sprayer_ESP32 README.
-# Part of the Boards repository (github.com/renatorgr/Boards). History: README changelog and git log.
+# Part of the Boards repository (github.com/baurick/boardsclone). History: README changelog and git log.
 # Usage: python3 wiring.py   (needs rsvg-convert, apt package librsvg2-bin, and Pillow; writes wiring.png)
 # Licence: GNU General Public License v3 or later (Firmware/v4.5_AiO_WEB/COPYING).
 # SPDX-License-Identifier: GPL-3.0-or-later

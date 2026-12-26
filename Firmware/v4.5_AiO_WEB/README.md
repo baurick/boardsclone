@@ -180,7 +180,7 @@ The page carries the date its own firmware was compiled, and compares it with th
 
 After an update or *Go back* asked from the page, the page takes the module as restarted when its time on went back, or is behind where it would be had it kept running. A *Go back* a few seconds after start-up used to leave the page waiting for ever.
 
-**Without a module:** the [simulator](https://renatorgr.github.io/Boards/) shows this page and the XIAO's with a pretend module behind them (any GPS, IMU, steering and program; tractor driving or parked), rebuilt from the code on every change. See [`Firmware/simulator`](../simulator).
+**Without a module:** the [simulator](https://baurick.github.io/boardsclone/) shows this page and the XIAO's with a pretend module behind them (any GPS, IMU, steering and program; tractor driving or parked), rebuilt from the code on every change. See [`Firmware/simulator`](../simulator).
 
 ### The tabs
 
@@ -418,12 +418,12 @@ For a module whose own page cannot be reached, while the XIAO on the GPS2 port s
 
 ### New versions from GitHub
 
-The page looks in the `Firmware` folder of **github.com/renatorgr/Boards** when it opens, every 6 hours, and with **Check now**.
+The page looks in the `Firmware` folder of **github.com/baurick/boardsclone** when it opens, every 6 hours, and with **Check now**.
 
 - **Each version is a folder** `vX.Y_AiO_WEB`, with the Teensy `.hex` in it (`vX.Y_AiO_WEB.ino.hex` as the Arduino IDE names it, or `vX.Y_AiO_WEB.hex`) and the XIAO folders. Other folders there are ignored.
 - **A new build of the same version counts as new.**
   - The page compares when the `.hex` on GitHub was compiled with the running firmware's **Built** (Firmware tab).
-  - That date is read from the file itself each time a file reaches `main`, and published with the simulator at `https://renatorgr.github.io/Boards/firmware.json` a few minutes later.
+  - That date is read from the file itself each time a file reaches `main`, and published with the simulator at `https://baurick.github.io/boardsclone/firmware.json` a few minutes later.
   - Nothing needs renaming or numbering by hand.
   - If that file cannot be reached, the page compares the folder names alone (the version number only).
 - **A newer one** shows on Status and on the Firmware tab. **Install from GitHub** downloads it in the browser and installs it like a chosen file.
@@ -1797,7 +1797,7 @@ Differences from v26, on the safe side:
 - frames only while the XIAO is present
 - the Teensy never waits: a packet for the XIAO is dropped if the buffer is full, and counted
 
-The XIAO program (`v4.5_XIAO_ESP32`) has its own WiFi network and page: module status and messages, what the program sends to the module, WiFi settings, update over WiFi. See its README, or try the page in the [simulator](https://renatorgr.github.io/Boards/xiao/).
+The XIAO program (`v4.5_XIAO_ESP32`) has its own WiFi network and page: module status and messages, what the program sends to the module, WiFi settings, update over WiFi. See its README, or try the page in the [simulator](https://baurick.github.io/boardsclone/xiao/).
 
 ### WiFi bridge
 

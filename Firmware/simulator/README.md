@@ -1,6 +1,6 @@
 # Web page simulator
 
-Try the module's web pages without a module: **https://renatorgr.github.io/Boards/**
+Try the module's web pages without a module: **https://baurick.github.io/boardsclone/**
 
 These are the real pages of the firmware. Pretend modules answer them instead of the boards:
 
@@ -208,7 +208,7 @@ Its versions:
 - The sprayer module's `Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin` (`"sprayer"`): its version, board and build date, read from the text its `/api/status` answer starts with. It is for the sprayer page's **Firmware** tab.
 - The seed drill module's `Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin` (`"seeder"`), the same way, once that file is on `main`.
 
-The Teensy page and the XIAO page fetch it from `https://renatorgr.github.io/Boards/firmware.json` for **Install from GitHub**. So a new build of the same version shows as new once its file is on `main` and the site is published again.
+The Teensy page and the XIAO page fetch it from `https://baurick.github.io/boardsclone/firmware.json` for **Install from GitHub**. So a new build of the same version shows as new once its file is on `main` and the site is published again.
 
 The pretend Teensy, XIAO and sprayer module run those same builds.
 
@@ -240,7 +240,7 @@ The check needs Node and `npm install playwright && npx playwright install chrom
 
 ## Set up AgOpenGPS from your measures
 
-**https://renatorgr.github.io/Boards/aow-settings/** is not a module page: it is a calculator for AgOpenGPS.
+**https://baurick.github.io/boardsclone/aow-settings/** is not a module page: it is a calculator for AgOpenGPS.
 
 Since December 2026 AgOpenWeb plans its U-turns itself (its U-turn planner) and reads only the Radius, the Distance from
 boundary and the Settling distance. So from version 2.0 (15 Dec 2026) the page follows AgOpenGPS: its U-turn code, its

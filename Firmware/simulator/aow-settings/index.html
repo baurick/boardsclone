@@ -163,7 +163,7 @@ code{background:var(--soft);border-radius:4px;padding:0 4px}
  <div class="notes" id="notes">Not geometry, so not suggested here: the section timing (look ahead on and off: the time the valves take, measured with a stopwatch), the steering gains, the look-ahead of the guidance, the U-turn compensation and the antenna and IMU positions. The U-Turn Radius keeps the steering 20 % off AutoSteer's Max Steer Angle, the most AgOpenGPS ever steers; its radius box goes no lower than 2 m. The Distance from boundary keeps what sweeps the widest (the outer corner of the tractor's nose or the implement's outer end) the safety margin inside the field edge (1 m by default; more where the edge is irregular): AgOpenGPS itself checks only the pivot's path against its turn line. In AgOpenGPS 6.8.6 the U-Turn settings are the same for every tool; in its newer versions each tool keeps its own.</div>
 </div>
 
-<footer>Calculator version <span id="versionFoot"></span>. Rules from AgOpenGPS's U-turn code (CYouTurn, CDubins, CBoundary; 6.8.6 and develop of December 2026). Source: <a href="https://github.com/renatorgr/Boards/tree/main/Firmware/simulator/aow-settings">github.com/renatorgr/Boards</a>. GPL v3.</footer>
+<footer>Calculator version <span id="versionFoot"></span>. Rules from AgOpenGPS's U-turn code (CYouTurn, CDubins, CBoundary; 6.8.6 and develop of December 2026). Source: <a href="https://github.com/baurick/boardsclone/tree/main/Firmware/simulator/aow-settings">github.com/baurick/boardsclone</a>. GPL v3.</footer>
 </main>
 <script>
 "use strict";

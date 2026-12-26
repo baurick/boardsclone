@@ -18,7 +18,7 @@
 // CONFIG, MASK, UNILOGLIST and MODE and written one command at a time, then SAVECONFIG, with the
 // console below; only the options that matter to AgOpenWeb / AgOpenGPS, and the KSXT; the other
 // NMEA sentences / messages are only named when the receiver sends them; the receiver check, zRxCheck.ino:
-// data at 460800, baud rate search, what the Teensy needs, the AgOpenGPS settings loaded) and Firmware (start reason, watchdog, a newer version on GitHub - renatorgr/Boards,
+// data at 460800, baud rate search, what the Teensy needs, the AgOpenGPS settings loaded) and Firmware (start reason, watchdog, a newer version on GitHub - baurick/boardsclone,
 // folder Firmware - installed through the same update as a file, zOTA.ino; a chosen .hex shows its version
 // and build date and time before it is sent; the module itself never
 // goes to the internet), and a report for an analysis (every answer of the module in one .json file).
@@ -1859,7 +1859,7 @@ $("dumpBtn").addEventListener("click",async()=>{
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  m.className="note ok";m.textContent="Downloaded: "+name;b.disabled=false;});
 
-// ---- a newer version on GitHub (renatorgr/Boards, folder Firmware, one folder per version:
+// ---- a newer version on GitHub (baurick/boardsclone, folder Firmware, one folder per version:
 // vX.Y_AiO_WEB with vX.Y_AiO_WEB.hex in it).
 // Asked by this browser when the page opens, every 6 hours, and with "Check now".
 // The newest version folder on GitHub and, from firmware.json (written by Firmware/simulator/build.py on every

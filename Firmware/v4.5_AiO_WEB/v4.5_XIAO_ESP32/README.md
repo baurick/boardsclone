@@ -397,12 +397,12 @@ No other libraries are needed: everything is in the esp32 package.
 
 ## Update from GitHub
 
-The page looks for the newest version in the `Firmware` folder of **github.com/renatorgr/Boards**: when it opens, every 6 hours while it stays open, and with **Check now** (Firmware tab).
+The page looks for the newest version in the `Firmware` folder of **github.com/baurick/boardsclone**: when it opens, every 6 hours while it stays open, and with **Check now** (Firmware tab).
 
 **A newer one** shows at the top of Status and in Firmware, and as a green dot on the **Firmware** button (the tab at the top), as on the sprayer and seed drill pages. The dot is also there when the module's (Teensy's) `.hex` on GitHub is newer than the one it runs ([The module's firmware from this page](#the-modules-firmware-from-this-page)); the button's tip says which.
 
 - **A new build of the same version counts as new**: the page compares when the `.bin` for this XIAO's chip (C3 or S3) on GitHub was compiled with this XIAO's **Built**.
-- That date is read from the file each time it reaches `main`, and published with the simulator (`https://renatorgr.github.io/Boards/firmware.json`).
+- That date is read from the file each time it reaches `main`, and published with the simulator (`https://baurick.github.io/boardsclone/firmware.json`).
 - Without it, the page compares the version number only.
 
 **Install from GitHub** (a box shows the version on GitHub against the one running, with the password of the XIAO's network):
