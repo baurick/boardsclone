@@ -302,7 +302,7 @@ the socket takes, so `client.write` never spins), so a page load does not hold t
 ETag made of the build date and `Cache-Control: no-cache`: a browser that has this build's page sends `If-None-Match`
 and gets a 304 (`webSendPage`). Short literal replies are written at once.
 
-**Simulator** (`Firmware/simulator`, published at https://renatorgr.github.io/Boards/ by
+**Simulator** (`Firmware/simulator`, published at https://baurick.github.io/boardsclone/ by
 `.github/workflows/simulator.yml`): the page above and the XIAO page with a pretend module answering these
 endpoints (`sim-common.js`, `sim-xiao.js`). A field added to or renamed in a JSON reply here (or in the
 XIAO's `apiState` / `apiTeensy` / `apiLog`) must be added to the simulator too, or the page shows a dash
@@ -367,7 +367,7 @@ The addresses must not move: settings must survive a firmware update.
    Renamed on 22 Oct 2026 from `AOG-UM982-TM171-WEB-OTA-1`; the old name was carried in the image (and accepted)
    until 2 Nov 2026 and dropped on 3 Nov 2026 (both boards ran newer builds). A module still on a firmware from
    before 22 Oct 2026 takes a build from 22 Oct to 2 Nov 2026 first, or the new one over USB.
-8. **GitHub update check**: the web page (and the XIAO page) fetch `https://renatorgr.github.io/Boards/firmware.json`
+8. **GitHub update check**: the web page (and the XIAO page) fetch `https://baurick.github.io/boardsclone/firmware.json`
    (written by `Firmware/simulator/build.py`, published with the simulator on every change on `main`): the newest
    folder matching `^v(\d+(\.\d+)*)_AiO_WEB$`, its `.hex` and XIAO `.bin` files, and the `__DATE__ __TIME__`
    each was compiled at, read from the file. Newer = a higher version number, or the same number compiled later

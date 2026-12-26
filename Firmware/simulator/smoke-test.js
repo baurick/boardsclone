@@ -7,10 +7,10 @@
 //
 // node Firmware/simulator/smoke-test.js <site folder> [screenshot folder]   (needs the playwright package)
 //
-// Serves the site under /Boards/ as GitHub Pages does, opens the Teensy page with each receiver, the XIAO
+// Serves the site under /boardsclone/ as GitHub Pages does, opens the Teensy page with each receiver, the XIAO
 // page and the seed drill and sprayer modules' pages, waits for the pretend module, clicks every tab and fails on
 // a script error in the page or a tab that shows nothing. GitHub itself is not asked: the version check gets the
-// site's firmware.json (or a copy with a newer build in it) instead of https://renatorgr.github.io/Boards/firmware.json. Also installs the firmware's own .hex on a parked module, end to end, saves the first section the
+// site's firmware.json (or a copy with a newer build in it) instead of https://baurick.github.io/boardsclone/firmware.json. Also installs the firmware's own .hex on a parked module, end to end, saves the first section the
 // seed drill's relays follow and the sprayer's calibration (the pages' own password question is answered). Also opens the sprayer
 // and Teensy pages inside a frame with the sandbox of an AgOpenWeb web card, where the browser's confirm() and prompt() do
 // nothing: the pages' own question box must show there, fit the card and answer. A browser dialog on any page fails the check.
@@ -30,15 +30,15 @@ const watchdog = setTimeout(() => { console.log("FAILED: the check did not finis
 
 const server = http.createServer((q, r) => {
  const u = decodeURIComponent(q.url.split("?")[0]);
- if (!u.startsWith("/Boards/")) { r.writeHead(404); r.end(); return; }
- if (u === "/Boards/_card") {   // the check only: a pretend AgOpenWeb web card around a page of the site (?src=/Boards/...), served from
+ if (!u.startsWith("/boardsclone/")) { r.writeHead(404); r.end(); return; }
+ if (u === "/boardsclone/_card") {   // the check only: a pretend AgOpenWeb web card around a page of the site (?src=/boardsclone/...), served from
   // the same address as the page because Chromium refuses a loopback page inside a frame of a page from nowhere (about:blank)
   const src = (new URL(q.url, "http://127.0.0.1").searchParams.get("src") || "").replace(/"/g, "&quot;");
   r.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
   r.end('<!doctype html><html><body style="margin:0"><iframe sandbox="' + CARD_SANDBOX + '" src="' + src + '" style="width:480px;height:320px;border:0;display:block"></iframe></body></html>');
   return;
  }
- let f = path.join(site, u.slice("/Boards/".length));
+ let f = path.join(site, u.slice("/boardsclone/".length));
  if (!f.startsWith(site)) { r.writeHead(403); r.end(); return; }
  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
  if (!fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
@@ -161,11 +161,11 @@ async function askedSays(pg, what, re) {
  const a = await asked(pg);
  if (!a.length || !re.test(a[a.length - 1])) fail.push(what + ": the box should say " + re + ", it said " + JSON.stringify(a.length ? a[a.length - 1] : "nothing"));
 }
-// a page of the site inside an AgOpenWeb web card: the server's /Boards/_card, an iframe with the card's sandbox at the smallest
+// a page of the site inside an AgOpenWeb web card: the server's /boardsclone/_card, an iframe with the card's sandbox at the smallest
 // card size, 480 x 320. There the browser's confirm() and prompt() return false / null without showing anything, which the check
 // first makes sure of (otherwise the frame is not testing what a card does). Gives the page and its frame (null: not loaded)
 async function card(browser, port, src, what) {
- const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/_card?src=" + encodeURIComponent(src), what);
+ const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/_card?src=" + encodeURIComponent(src), what);
  pg.removeAllListeners("dialog"); pg.removeAllListeners("console");
  let native = 0, probing = true;   // the check's own confirm() and prompt() below: Chromium logs "Ignored call to 'confirm()'" for them
  pg.on("dialog", d => { native++; d.dismiss(); });
@@ -268,7 +268,7 @@ async function pwRules(fr, what, key, pw) {
 }
 async function teensy(browser, port, q, name) {
  const what = "Teensy page " + (q || "(defaults)");
- const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/" + q, what);
+ const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/" + q, what);
  await pg.waitForTimeout(2500);
  await expect(pg, what, "#ghVer", /^[\d.]+(, built .+)? installed$/);
  if (await pg.locator('nav button[data-t="firmware"].new').count()) fail.push(what + ": the Firmware tab is marked new with nothing newer");
@@ -284,7 +284,7 @@ async function teensy(browser, port, q, name) {
    Object.defineProperty(window, "fetch", {configurable: true, get: () => f,
     set: v => { f = async (u, o) => { if (String((u && u.url) || u).includes("/api/status")) await held; return v(u, o); }; }});
   });
-  await p2.goto("http://127.0.0.1:" + port + "/Boards/teensy/");
+  await p2.goto("http://127.0.0.1:" + port + "/boardsclone/teensy/");
   await p2.waitForTimeout(1500);
   const b = await p2.evaluate(() => ({tab: document.title, ttl: $("ttl").textContent, hdr: $("hdr").textContent}));
   if (b.tab !== "Simulator · Teensy · connecting…" || b.ttl !== "Teensy · connecting…" || b.hdr !== "")
@@ -354,7 +354,7 @@ const hex = fs.readdirSync(path.join(__dirname, "..")).filter(d => /^v[\d.]+_AiO
 
 // the start page, the AgOpenGPS settings page and the Teensy page
 async function teensyPages(browser, port) {
- const start = await page(browser, "http://127.0.0.1:" + port + "/Boards/", "start page");
+ const start = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/", "start page");
  await expect(start, "start page", "h1", /simulator/);
  await shot(start, "start");
  await start.close();
@@ -362,7 +362,7 @@ async function teensyPages(browser, port) {
  // the fields in AgOpenGPS's names and centimetres, the drawing, a wrong input refused
  {
   const what = "AgOpenGPS settings page";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/aow-settings/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/aow-settings/", what);
   await pg.waitForTimeout(500);
   await expect(pg, what, "h1", /^Set up AgOpenGPS from your measures$/);
   await expect(pg, what, "#aowNote", /^For AgOpenGPS, not for AgOpenWeb any more\..*Radius, the Distance from boundary and the Settling distance/);
@@ -634,7 +634,7 @@ async function teensyPages(browser, port) {
  // showed the UM982 command card and Status the dual-antenna heading card. Unknown receiver: neither shows; a UM982: both, once known
  for (const [q, um] of [["?gps=x20p", false], ["?gps=um982", true]]) {
   const what = "Teensy page " + q + ", restarted";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/" + q, what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/" + q, what);
   await answerAsk(pg);
   await pg.waitForTimeout(1500);
   await pg.click('nav button[data-t="firmware"]'); await pg.click("#reboot");
@@ -694,7 +694,7 @@ async function teensyPages(browser, port) {
  // failed, with Save on, a save put an empty note over the one kept), and come on when the tab opened again reads it
  {
   const what = "Teensy page, the notes not read";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1", what);   // a page whose Settings tab was never opened
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?park=1", what);   // a page whose Settings tab was never opened
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => { const f = window.fetch;
    window.fetch = (u, o) => String(u).indexOf("/api/note") >= 0 && !window.noteAnswers ? Promise.reject(new Error("no answer")) : f(u, o); });
@@ -713,7 +713,7 @@ async function teensyPages(browser, port) {
  // its note says why (Renato 13 Dec: the button to install should not be active then)
  {
   const what = "Teensy page, receiver bridge on";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?park=1", what);
   await answerAsk(pg);
   await pg.waitForTimeout(2500);
   await pg.click('nav button[data-t="firmware"]'); await pg.waitForTimeout(300);
@@ -762,7 +762,7 @@ async function teensyPages(browser, port) {
     for (const w of not) if (t.indexOf(w) >= 0) fail.push(what + " (" + where + "): the .bat has " + w);
    } catch (e) { fail.push(what + " (" + where + "): «Download the update file (.bat)» saves nothing: " + e.message); }
   };
-  let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?gps=x20p", what);
+  let pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?gps=x20p", what);
   await pg.waitForTimeout(6000);
   await pg.click('nav button[data-t="gps"]'); await pg.waitForTimeout(600);
   const x20Cmd = '"%USERPROFILE%\\Downloads\\ubxfwupdate.exe" -p 192.168.5.126:2218 -b 460800:9600:460800 --no-fis 1 -s 1 -t 1 -C 1 -R 1 -v 2 ' +
@@ -842,7 +842,7 @@ async function teensyPages(browser, port) {
   if (!fold2[0] || !fold2[1] || !fold2[2] || !/^Receiver or firmware not identified/.test(fold2[3]))
    fail.push(what + ": a wrong firmware, then another wrong one, then an unreadable one should each open the card: " + JSON.stringify(fold2));
   await pg.close();
-  pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?gps=dualf9p", what);
+  pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?gps=dualf9p", what);
   await pg.waitForTimeout(6000);
   await pg.click('nav button[data-t="gps"]'); await pg.waitForTimeout(600);
   // both F9P on HPG 1.13: nothing to update, the card closed with its one line
@@ -887,7 +887,7 @@ async function teensyPages(browser, port) {
   const f9 = await pg.evaluate(() => { gpsJ = Object.assign({}, gpsJ, {model: "u-blox F9"}); rpFileFor = null; renderRpCmd(); return document.getElementById("rpCmd").value; });
   if (f9.indexOf('\\Downloads\\UBX113.bin"') < 0) fail.push(what + ": an F9P named \"u-blox F9\" does not get UBX113.bin: " + f9);
   await pg.close();
-  pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?gps=um982", what);
+  pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?gps=um982", what);
   await pg.waitForTimeout(6000);
   await pg.click('nav button[data-t="gps"]'); await pg.waitForTimeout(600);
   await expect(pg, what, "#rpSum", /^UM982: u-blox's update program does not update it/);
@@ -899,7 +899,7 @@ async function teensyPages(browser, port) {
  // a newer build of the same version on GitHub: offered as new
  {
   const what = "Teensy page, newer build on GitHub";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/", what, j => { j.teensy.built = LATER; });
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/", what, j => { j.teensy.built = LATER; });
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#ghVer", /built 31 Dec 2099 23:59 newer$/);
   if (await pg.locator("#ghInstall").isDisabled()) fail.push(what + ": Install from GitHub is not offered");
@@ -914,7 +914,7 @@ async function modulePages(browser, port) {
  // the XIAO page
  {
   const what = "XIAO page";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/xiao/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/xiao/", what);
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#hdr", /_XIAO_ESP32C3/);
   // the seed drill's 19 sections (PGN 229): one square each, not the 16 of PGN 254 alone
@@ -945,7 +945,7 @@ async function modulePages(browser, port) {
  // previous firmware put back (the XIAO password typed in the box that confirms each one, then remembered while the page is open)
  if (hex) {
   const what = "XIAO page, module firmware over the link";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/xiao/?park=1", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/xiao/?park=1", what);
   await answerAsk(pg, "agopengps");
   await pg.waitForTimeout(2500);
   await pg.click('nav button[data-t="prog"]'); await pg.waitForTimeout(800);
@@ -981,7 +981,7 @@ async function modulePages(browser, port) {
  // an S3 XIAO when only the S3's .bin on GitHub is a newer build: new for it (a C3 would stay "installed")
  {
   const what = "XIAO S3 page, newer S3 build on GitHub";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/xiao/?chip=s3", what, j => { if (j.xiao.S3) j.xiao.S3.built = LATER; });
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/xiao/?chip=s3", what, j => { if (j.xiao.S3) j.xiao.S3.built = LATER; });
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#hdr", /_XIAO_ESP32S3/);
   await expect(pg, what, "#ghVer", /built 31 Dec 2099 23:59 newer$/);
@@ -992,7 +992,7 @@ async function modulePages(browser, port) {
  // the XIAO page when only the module's (Teensy's) .hex on GitHub is a newer build: the Firmware tab is marked too, for the module card
  {
   const what = "XIAO page, newer module build on GitHub";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/xiao/", what, j => { if (j.teensy) j.teensy.built = LATER; });
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/xiao/", what, j => { if (j.teensy) j.teensy.built = LATER; });
   await expectSoon(pg, what, "#ghVer", /^[\d.]+(, built .+)? installed$/);
   await expectSoon(pg, what, "#tGh", /built 31 Dec 2099 23:59 newer$/);
   if (!(await dotShown(pg, 'nav button[data-t="prog"]'))) fail.push(what + ": the Firmware tab shows no dot");
@@ -1005,7 +1005,7 @@ async function modulePages(browser, port) {
  // USB-C are refused in the box with the reason; a program without the XIAO firmware's name in it waits for "Install it anyway"
  {
   const what = "XIAO page, Enter in the password boxes";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/xiao/", what, j => { if (j.xiao.C3) j.xiao.C3.built = LATER; });
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/xiao/", what, j => { if (j.xiao.C3) j.xiao.C3.built = LATER; });
   const askOpen = async (re, how, sel) => {
    await pg.waitForTimeout(300);
    if (!(await pg.locator("#ask").isVisible())) { fail.push(what + ": " + how + " did not ask anything"); return; }
@@ -1068,7 +1068,7 @@ async function modulePages(browser, port) {
  // refused, the report downloaded
  {
   const what = "Seed drill page";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/seeder/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/seeder/", what);
   await answerAsk(pg, "agopengps");
   await pg.waitForTimeout(2500);
   await expect(pg, what, "h1", /^Seeder module$/);
@@ -1173,7 +1173,7 @@ async function modulePages(browser, port) {
   const bin = Buffer.concat([Buffer.from([0xE9]), Buffer.alloc(31),
    Buffer.from('{"fw":"Seeder_ESP32","ver":"' + running + '","built":"' + LATER + '"\0,"board":"Relay24_ESP32"\0'), Buffer.alloc(4000, 0x5A)]);
   const raw = "https://raw.githubusercontent.com/baurick/boardsclone/main/Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/seeder/#firmware", what,
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/seeder/#firmware", what,
    j => { j.seeder = {file: "Seeder/Seeder_ESP32/Seeder_ESP32.ino.bin", name: "Seeder_ESP32", version: running, built: LATER, board: "Relay24_ESP32", size: bin.length}; });
   const cors = {"Access-Control-Allow-Origin": "*"};
   await pg.route("https://api.github.com/repos/baurick/boardsclone/contents/Seeder/Seeder_ESP32?ref=main", r => r.fulfill({status: 200,
@@ -1203,7 +1203,7 @@ async function modulePages(browser, port) {
  // files refused, the report downloaded
  {
   const what = "Sprayer page";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/sprayer/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/sprayer/", what);
   await answerAsk(pg, "agopengps");
   await pg.waitForTimeout(2500);
   await expect(pg, what, "h1", /^Sprayer module$/);
@@ -1381,7 +1381,7 @@ async function modulePages(browser, port) {
  // 0.8 L/min) takes the new ones when the page opens again; a target changed on the page stays
  {
   const what = "Sprayer page, a tab from before the red nozzles";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/sprayer/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/sprayer/", what);
   await answerAsk(pg, "agopengps");
   await pg.waitForTimeout(2500);
   for (const [rate, want] of [[120, 240], [300, 300]]) {
@@ -1423,7 +1423,7 @@ async function modulePages(browser, port) {
   const bin = Buffer.from(onMain.toString("latin1").replace(/\{"fw":"Sprayer_ESP32","ver":"[^"]*","built":"[^"]*"/,
    '{"fw":"Sprayer_ESP32","ver":"' + running + '","built":"' + LATER + '"'), "latin1");
   const raw = "https://raw.githubusercontent.com/baurick/boardsclone/main/Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/sprayer/#firmware", what,
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/sprayer/#firmware", what,
    j => { Object.assign(j.sprayer, {version: running, built: LATER, size: bin.length}); });
   const cors = {"Access-Control-Allow-Origin": "*"};
   await pg.route("https://api.github.com/repos/baurick/boardsclone/contents/Sprayer/Sprayer_ESP32?ref=main", r => r.fulfill({status: 200,
@@ -1454,7 +1454,7 @@ async function modulePages(browser, port) {
  // the most in it still fits the smallest card. The pretend module's password is not its default (simPassword)
  {
   const what = "Sprayer page in a web card", PW = "sprayer7k";
-  const [pg, fr] = await card(browser, port, "/Boards/sprayer/#module", what);
+  const [pg, fr] = await card(browser, port, "/boardsclone/sprayer/#module", what);
   if (fr) {
    if (!(await fr.locator("#t-module").isVisible())) fail.push(what + ": #module in the address does not open the Module tab");
    await simPassword(fr, what, "aiosim.sprayer", PW);
@@ -1499,7 +1499,7 @@ async function modulePages(browser, port) {
    await fr.click("#askNo"); await askClosed(fr, what, "Cancel");
    await fr.evaluate(() => location.reload()); await fr.waitForTimeout(2500);   // the page opened again in the same tab
    if (await fr.inputValue("#pwW") !== PW) fail.push(what + ": the password is forgotten when the page is opened again");
-   await otherTab(pg, port, "/Boards/sprayer/#module", what);
+   await otherTab(pg, port, "/boardsclone/sprayer/#module", what);
    await fr.click('nav button[data-t="firmware"]'); await fr.waitForTimeout(300);
    await pwRules(fr, what, "sprayerPw", PW);
    await fr.waitForTimeout(3000);   // the module back after the restart
@@ -1525,7 +1525,7 @@ async function modulePages(browser, port) {
  // in another tab; the rules of pwRules. The pretend module's password is not its default (simPassword)
  {
   const what = "Seed drill page in a web card", PW = "seeder7k";
-  const [pg, fr] = await card(browser, port, "/Boards/seeder/#module", what);
+  const [pg, fr] = await card(browser, port, "/boardsclone/seeder/#module", what);
   if (fr) {
    if (!(await fr.locator("#t-module").isVisible())) fail.push(what + ": #module in the address does not open the Module tab");
    if (await fr.inputValue("#pwW") !== "") fail.push(what + ": a new tab offers a password nobody typed");
@@ -1558,7 +1558,7 @@ async function modulePages(browser, port) {
    await fr.click("#askNo"); await askClosed(fr, what, "Cancel");
    await fr.evaluate(() => location.reload()); await fr.waitForTimeout(2500);   // the page opened again in the same tab
    if (await fr.inputValue("#pwW") !== PW) fail.push(what + ": the password is forgotten when the page is opened again");
-   await otherTab(pg, port, "/Boards/seeder/#module", what);
+   await otherTab(pg, port, "/boardsclone/seeder/#module", what);
    // a .bin with a wrong password typed over the one kept: said in the box at once, nothing sent; the one kept, not refused, stays
    await fr.click('nav button[data-t="firmware"]'); await fr.waitForTimeout(300);
    await fr.setInputFiles("#bin", onMain);
@@ -1580,7 +1580,7 @@ async function teensyPagesMore(browser, port) {
  // box with the warning, and Install waits for "Install it anyway"
  {
   const what = "Teensy page in a web card";
-  const [pg, fr] = await card(browser, port, "/Boards/teensy/?park=1", what);
+  const [pg, fr] = await card(browser, port, "/boardsclone/teensy/?park=1", what);
   if (fr) {
    await fr.click('nav button[data-t="firmware"]'); await fr.waitForTimeout(300);
    await fr.click("#reboot");
@@ -1620,7 +1620,7 @@ async function teensyPagesMore(browser, port) {
  // operating mode and no steering warning; the watchdog stays; a module in the Tractor role shows them all
  {
   const what = "Teensy page, Implement role";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1&gps=dualf9p", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?park=1&gps=dualf9p", what);
   await answerAsk(pg);
   await pg.waitForTimeout(2500);
   const shown = () => pg.evaluate(() => [...document.querySelectorAll("section:not(.hidden) .card")].filter(c => c.offsetParent !== null)
@@ -1749,7 +1749,7 @@ async function teensyPagesMore(browser, port) {
  // with the sprayer chosen, a module in the Implement role keeps the tractor's antenna spacing: the 2.44 m handrail is the seed drill's
  {
   const what = "Teensy page, Implement role, sprayer";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1&gps=dualf9p&impl=sprayer", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?park=1&gps=dualf9p&impl=sprayer", what);
   await answerAsk(pg);
   await pg.waitForTimeout(2500);
   await pg.click('nav button[data-t="settings"]'); await pg.waitForTimeout(700);
@@ -1770,7 +1770,7 @@ async function modulePagesMore(browser, port) {
  // the seed drill's module with the network cable unplugged: sections closed, the program's request still outlined
  {
   const what = "Seed drill page, network lost";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/seeder/?wifi=lost", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/seeder/?wifi=lost", what);
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#sub", /not on the tractor network · program silent/);
   await expect(pg, what, "#link", /silent, sections closed/);
@@ -1785,7 +1785,7 @@ async function modulePagesMore(browser, port) {
  // tab show, not the 16 of the program's pin config
  {
   const what = "Seed drill page, cable unplugged";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/seeder/?wifi=ap", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/seeder/?wifi=ap", what);
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#sub", /not on the tractor network · program silent/);
   if ((await pg.locator("#secs span").count()) !== 19) fail.push(what + ": expected the 19 sections set, with the program silent");
@@ -1797,13 +1797,13 @@ async function modulePagesMore(browser, port) {
  // relay 1 = section 1): both warnings on the seed drill page, the IP one on the sprayer page, and the Module tab lists it
  for (const [mod, name, twice] of [["seeder", "Seed drill page", true], ["sprayer", "Sprayer page", false]]) {
   let what = name + ", no other module";
-  let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/" + mod + "/#module", what);
+  let pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/" + mod + "/#module", what);
   await pg.waitForTimeout(5000);
   if (await pg.locator("#peerIp").isVisible() || await pg.locator("#peerTwice").isVisible()) fail.push(what + ": a warning about other modules shows");
   await expect(pg, what, "#peers", /^none heard$/);
   await pg.close();
   what = name + ", a second seed drill module at .123";
-  pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/" + mod + "/?other=clash", what);
+  pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/" + mod + "/?other=clash", what);
   await pg.waitForTimeout(5000);
   await expect(pg, what, "#peerIp", /^Seeder-91D0 has this module's IP too \(192\.168\.5\.123\)/);
   if (twice) await expect(pg, what, "#peerTwice", /^Sections 1-19 are also on Seeder-91D0/);
@@ -1820,7 +1820,7 @@ async function modulePagesMore(browser, port) {
  // the sprayer's module that lost the tractor's Wi-Fi
  {
   const what = "Sprayer page, network lost";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/sprayer/?wifi=lost", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/sprayer/?wifi=lost", what);
   await pg.waitForTimeout(2500);
   await expect(pg, what, "#sub", /not on the tractor network · program silent/);
   await expect(pg, what, "#log", /lost the tractor network 'Farm WiFi'/);
@@ -1831,7 +1831,7 @@ async function modulePagesMore(browser, port) {
  // text and nothing in it runs. The pretend module's state is changed as a saved network would leave it
  for (const [mod, name] of [["sprayer", "Sprayer page"], ["seeder", "Seed drill page"]]) {
   const what = name + ", a network name with markup";
-  const pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/" + mod + "/", what);
+  const pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/" + mod + "/", what);
   await pg.waitForTimeout(1500);
   const evil = '<img src=x onerror="window.__ran=1">';
   await pg.evaluate(([k, v]) => { const x = JSON.parse(sessionStorage.getItem(k)); x.staOn = true; x.sta = v; sessionStorage.setItem(k, JSON.stringify(x)); },
@@ -1849,7 +1849,7 @@ async function modulePagesMore(browser, port) {
 // held at its ends (5 to 20), the pins refused while the tractor drives and changed with it parked
 async function ratePage(browser, port) {
  let what = "Rate tab";
- let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/", what);
+ let pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/", what);
  await pg.click('nav button[data-t="rate"]');
  await expectSoon(pg, what, "#rateGpa", /^10\.0$/);
  await expect(pg, what, "#rateEn", /^OFF$/);
@@ -1869,7 +1869,7 @@ async function ratePage(browser, port) {
  await expect(pg, what, "#ratePinOwner", /^Rate control$/);
  await pg.close();
  what = "Rate tab, parked";
- pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/?park=1", what);
+ pg = await page(browser, "http://127.0.0.1:" + port + "/boardsclone/teensy/?park=1", what);
  await pg.click('nav button[data-t="rate"]');
  await pg.click("#t-rate button.act >> text=System ON");
  await pg.waitForTimeout(1200);

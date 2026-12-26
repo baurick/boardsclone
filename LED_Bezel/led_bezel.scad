@@ -1,5 +1,5 @@
 // led_bezel.scad - a comb that keeps the light of the three front LEDs of the AiO v4.5 apart.
-// Part of renatorgr/Boards. Written 2026 by Claude (Anthropic) for renatorgr.
+// Part of baurick/boardsclone. Written 2026 by Claude (Anthropic) for renatorgr.
 // Licence: CERN-OHL-S v2 or later, as the AgOpenGPS boards it fits. WITHOUT ANY WARRANTY.
 //
 // The AiO v4.5 Micro and Standard carry three two-colour 5 mm LEDs (PWR/ETH, GPS/RTK, AS-ACT) standing

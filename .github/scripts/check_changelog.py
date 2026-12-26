@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # check_changelog.py - keeps the README changelogs short: one row per day, a summary, the details in the sections.
-# Part of the Boards repository (github.com/renatorgr/Boards); run by .github/workflows/docs.yml on every pull request.
+# Part of the Boards repository (github.com/baurick/boardsclone); run by .github/workflows/docs.yml on every pull request.
 # Written 2026-11-03 by Claude (Anthropic) for renatorgr, after the 3 Nov 2026 row grew to 2000 characters.
 # Licence: GNU General Public License v3 or later (Firmware/v4.5_AiO_WEB/COPYING), WITHOUT ANY WARRANTY.
 # SPDX-License-Identifier: GPL-3.0-or-later

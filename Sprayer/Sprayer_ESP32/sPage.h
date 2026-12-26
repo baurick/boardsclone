@@ -772,7 +772,7 @@ async function restartModule(){
   post('/api/restart',{},'msgProg',p);
 }
 
-// ---- a newer firmware on GitHub (renatorgr/Boards, Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin). firmware.json, written
+// ---- a newer firmware on GitHub (baurick/boardsclone, Sprayer/Sprayer_ESP32/Sprayer_ESP32.ino.bin). firmware.json, written
 // by Firmware/simulator/build.py on every change on main and published with the simulator, says which version that .bin
 // is, for which board and when it was compiled (read from the .bin itself), so a new build of the same version shows as
 // new. Asked by this browser when the page opens, every 6 hours, and with "Check now".

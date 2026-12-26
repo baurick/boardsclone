@@ -164,7 +164,7 @@ The own network's password is typed once, as on the sprayer page:
 
 The tabs at the top are 44 px high, with the same 8 px corners as that box's buttons: a size a finger hits on the cab's screen.
 
-Without the board, the page can be tried in the [simulator](https://renatorgr.github.io/Boards/seeder/), rebuilt from this code on every change.
+Without the board, the page can be tried in the [simulator](https://baurick.github.io/boardsclone/seeder/), rebuilt from this code on every change.
 
 #### The dot at the top
 

@@ -15,7 +15,7 @@ Web site (simulator): **[baurick.github.io/boardsclone](https://baurick.github.i
 | [`Firmware/v4.5_AiO_WEB/v4.5_XIAO_ESP32`](Firmware/v4.5_AiO_WEB/v4.5_XIAO_ESP32) | Program for a Seeed XIAO ESP32C3 or ESP32S3 on the GPS2 port. The XIAO runs its own Wi-Fi network, so you can check the module from your phone without the tablet. |
 | [`Firmware/v4.5_AiO_WEB/v4.5_XIAO_ESP32_bin`](Firmware/v4.5_AiO_WEB/v4.5_XIAO_ESP32_bin) | The XIAO program, compiled and ready to install. |
 | [`Firmware/WheelImu_Node`](Firmware/WheelImu_Node) | Wheel IMU node (test): the program of the wheel IMU board on the steered wheel's knuckle; it puts the yaw of the board's own IMU (or of a TM171 or a BNO085 wired to it) on the AiO board's CAN bus. The Teensy shows a second wheel angle next to the WAS, or steers by it when you choose so on its page. Compiled in [`WheelImu_Node_bin`](Firmware/WheelImu_Node_bin). |
-| [`Firmware/simulator`](Firmware/simulator) | The web pages of the Teensy, the XIAO and the ESP32 seed drill and sprayer modules with pretend boards behind them, to try online without a board: **[renatorgr.github.io/Boards](https://renatorgr.github.io/Boards/)**. Rebuilt from the code on every change. |
+| [`Firmware/simulator`](Firmware/simulator) | The web pages of the Teensy, the XIAO and the ESP32 seed drill and sprayer modules with pretend boards behind them, to try online without a board: **[baurick.github.io/boardsclone](https://baurick.github.io/boardsclone/)**. Rebuilt from the code on every change. |
 | [`AiO_Micro45_XIAO_C3`](AiO_Micro45_XIAO_C3) | Adapter board (KiCad) that plugs a XIAO into the GPS2 socket of the AiO v4.5 Micro. Gerber, BOM and CPL files are ready to order from JLCPCB. |
 | [`AiO_Std45_XIAO_C3`](AiO_Std45_XIAO_C3) | The same adapter for the AiO v4.5 Standard. |
 | [`AiO_Micro45_IMU`](AiO_Micro45_IMU) | Small board (KiCad) with an ST LSM6DSK320X IMU that plugs into the BNO085 slot of the AiO v4.5 Micro, in the Adafruit BNO085's place; the Teensy reads it on I2C. Gerber, BOM and CPL files for JLCPCB. |
@@ -58,7 +58,7 @@ Each folder has its own README with the details.
 2. **Web page:** open `http://192.168.5.126/` (or `http://aio.local/`) in a browser on the same network.
    - The third number follows the subnet set in AgOpenWeb.
    - It can also be changed from the XIAO's WiFi page (WiFi tab → Module network).
-   - To see the page before you have a module: the [simulator](https://renatorgr.github.io/Boards/).
+   - To see the page before you have a module: the [simulator](https://baurick.github.io/boardsclone/).
 3. **Updates:** on the web page, go to **Firmware** and choose a new `.hex` file, or click **Install from GitHub**. The page checks this repository for new versions.
 
 ### XIAO
@@ -75,13 +75,13 @@ The [`Seeder_ESP32` README](Seeder/Seeder_ESP32) has:
 - wiring (actuators, end switches)
 - the first upload, the setup and a bench test
 
-Its web page can be tried without the board in the [simulator](https://renatorgr.github.io/Boards/seeder/).
+Its web page can be tried without the board in the [simulator](https://baurick.github.io/boardsclone/seeder/).
 
 ### Sprayer
 
 The [`Sprayer_ESP32` README](Sprayer/Sprayer_ESP32) has the wiring, the first upload, the Wi-Fi setup and a bench test.
 
-- Its web page can be tried without the board in the [simulator](https://renatorgr.github.io/Boards/sprayer/).
+- Its web page can be tried without the board in the [simulator](https://baurick.github.io/boardsclone/sprayer/).
 - The pressure, flow and alarms show in the [AgOpenWeb fork with the sprayer readout](https://github.com/renatorgr/AgOpenWeb).
 - The older Nano version is in [`Sprayer_Nano`](Sprayer/Sprayer_Nano).
 

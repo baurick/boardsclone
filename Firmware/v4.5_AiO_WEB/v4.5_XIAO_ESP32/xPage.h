@@ -10,7 +10,7 @@
 // needed, made for a phone. In English (the Portuguese version and its language button are gone,
 // 20 Oct 2026). Dark, or light when the phone asks for it; the header button switches and the phone remembers it.
 // The module card names the GPS receiver and the IMU (TM171 or BNO085) the Teensy found. A newer
-// version on GitHub (renatorgr/Boards, folder Firmware): the browser asks GitHub (when the phone has
+// version on GitHub (baurick/boardsclone, folder Firmware): the browser asks GitHub (when the phone has
 // internet) and can install it through the same update as a chosen file; "latest version installed" when the
 // newest version there is the one installed, compiled at the same time.
 #pragma once
@@ -608,7 +608,7 @@ $("reboot").addEventListener("click",async()=>{if(busy)return;
   if(!j.ok)pwRefused(0,j.error);
   fwMsg(j.ok?"Restarting…":"Error: "+j.error,j.ok?"warn":"bad");}catch(e){fwMsg("No connection to the XIAO.","bad");}});
 
-// ---- a newer version on GitHub (renatorgr/Boards, folder Firmware, one folder per version:
+// ---- a newer version on GitHub (baurick/boardsclone, folder Firmware, one folder per version:
 // vX.Y_AiO_WEB, with vX.Y_XIAO_ESP32_bin/vX.Y_XIAO_ESP32C3.bin and ..S3.bin in it).
 // Asked by this browser when the page opens, every 6 hours, and with "Check now".
 // firmware.json (written by Firmware/simulator/build.py on every change on main, published with the simulator)
