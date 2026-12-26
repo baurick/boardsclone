@@ -208,7 +208,7 @@ p.chk{text-align:right;margin:4px 0 0}
 <div id="fw" class="grid fwgrid">
 <div class="card"><h2>XIAO firmware</h2>
  <dl><dt>Installed</dt><dd id="pFw">–</dd><dt>On GitHub</dt><dd id="ghVer">–</dd><dt>Size</dt><dd id="pSize">–</dd></dl>
- <p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck">Check now</button> · <a id="ghLink" href="https://github.com/renatorgr/Boards/tree/main/Firmware" target="_blank" rel="noopener">See on GitHub</a></p>
+ <p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck">Check now</button> · <a id="ghLink" href="https://github.com/baurick/boardsclone/tree/main/Firmware" target="_blank" rel="noopener">See on GitHub</a></p>
  <div class="row"><button class="act" id="ghInstall" disabled>Install from GitHub</button><label class="sec" id="fileBtn">Install from a file…<input type="file" id="binFile" accept=".bin" class="hidden"></label></div>
  <progress id="prog" max="100" value="0" class="hidden"></progress>
  <p id="fwMsg" class="note"></p>
@@ -614,8 +614,8 @@ $("reboot").addEventListener("click",async()=>{if(busy)return;
 // firmware.json (written by Firmware/simulator/build.py on every change on main, published with the simulator)
 // says when each XIAO .bin there was compiled: a new build of the same version shows as new. Without it, the
 // folder names alone (the version number only).
-const GH_API="https://api.github.com/repos/renatorgr/Boards/contents/Firmware",GH_WEB="https://github.com/renatorgr/Boards/tree/main/Firmware";
-const GH_PUB="https://renatorgr.github.io/Boards/firmware.json";
+const GH_API="https://api.github.com/repos/baurick/boardsclone/contents/Firmware",GH_WEB="https://github.com/baurick/boardsclone/tree/main/Firmware";
+const GH_PUB="https://baurick.github.io/boardsclone/firmware.json";
 const GH_RX=/^v(\d+(?:\.\d+)*)_AiO_WEB$/,MON="JanFebMarAprMayJunJulAugSepOctNovDec";
 let gh=null,ghState="",ghAt=0;
 function verCmp(a,b){const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}

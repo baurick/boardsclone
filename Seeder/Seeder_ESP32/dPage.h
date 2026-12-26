@@ -214,7 +214,7 @@ p.chk{text-align:right;margin:4px 0 0}
 
 <div class="card"><h2>Seed drill firmware</h2>
 <dl><dt>Installed</dt><dd id="ver">–</dd><dt>On GitHub</dt><dd id="ghVer">–</dd></dl>
-<p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck" onclick="ghCheck()">Check now</button> · <a id="ghLink" href="https://github.com/renatorgr/Boards/tree/main/Seeder/Seeder_ESP32" target="_blank" rel="noopener">See on GitHub</a></p>
+<p class="note chk"><span id="ghAt"></span><button type="button" class="lnk" id="ghCheck" onclick="ghCheck()">Check now</button> · <a id="ghLink" href="https://github.com/baurick/boardsclone/tree/main/Seeder/Seeder_ESP32" target="_blank" rel="noopener">See on GitHub</a></p>
 <div class="row"><button class="act" id="ghInstall" onclick="ghInstall()" disabled>Install from GitHub</button><label class="sec" id="fileBtn">Install from a file…<input type="file" id="bin" accept=".bin" hidden onchange="binChosen()"></label></div>
 <progress id="prog" max="100" value="0" hidden></progress>
 <div class="msg" id="msgProg"></div>
@@ -571,8 +571,8 @@ async function restartModule(){
 // by Firmware/simulator/build.py on every change on main and published with the simulator, says which version that .bin
 // is, for which board and when it was compiled (read from the .bin itself), so a new build of the same version shows as
 // new. Asked by this browser when the page opens, every 6 hours, and with "Check now".
-const GH_PUB='https://renatorgr.github.io/Boards/firmware.json',GH_API='https://api.github.com/repos/renatorgr/Boards/contents/';
-const GH_WEB='https://github.com/renatorgr/Boards/tree/main/',MON='JanFebMarAprMayJunJulAugSepOctNovDec';
+const GH_PUB='https://baurick.github.io/boardsclone/firmware.json',GH_API='https://api.github.com/repos/baurick/boardsclone/contents/';
+const GH_WEB='https://github.com/baurick/boardsclone/tree/main/',MON='JanFebMarAprMayJunJulAugSepOctNovDec';
 let gh=null,ghState='',ghAt=0;
 function verCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 function builtKey(b){const m=/^([A-Z][a-z]{2}) +(\d{1,2}) (\d{4}) (\d\d):(\d\d):(\d\d)$/.exec(String(b||'').trim()),i=m?MON.indexOf(m[1]):-1;   // "Nov  2 2026 10:41:07" -> "20261102104107"
