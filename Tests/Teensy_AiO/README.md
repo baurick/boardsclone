@@ -35,6 +35,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 26 Dec 2026 | [The pages test](#the-users) checks the Rate tab on the main page and the removal of `/rate`. |
 | 25 Dec 2026 | Two scenarios: the module's Messages reach AgOpenWeb's day log (UDP 9991), as Tractor and as Implement, once each, and again when AgOpenWeb comes back. Rates written in Hz. |
 | 23 Dec 2026 | [The start direction test](#the-start-direction-test): the TM171 and the LSM6DSK320X feel the tractor's starts (accelerometer, gyro), the TM171 answers its settings and sends raw data. 12 scenarios. |
 | 22 Dec 2026 | [The wheel IMU as the WAS](#the-wheel-imu-as-the-was): every right set-up (`--all-setups`), 16 mistakes, its failures. [A tractor's own steering](#a-tractor-steered-through-its-own-can-bus). `careful-can-record`. 3 "not told" left (were 19). The tractor can reverse. 169 scenarios. |
@@ -193,7 +194,7 @@ for the receiver, and pyserial's `rfc2217://` client (the one its docs and the C
 - `careful-day`: engage, follow the line 40 s within 10 cm, disengage.
 - `careful-silent-program`: the tablet freezes.
 - `careful-restart-page`.
-- `careful-pages`: every page while steering.
+- `careful-pages`: every page while steering, including the Rate tab on the main page; the old `/rate` page is gone.
 - `careful-wifi-bridge`: no network cable; the tablet on the XIAO's WiFi steers 40 s through the XIAO, GPS at 10 Hz, corrections to the receiver (the page names their sender, on the XIAO's WiFi).
 - `careful-wifi-bridge-cable-first`: a second tablet on the WiFi while the cable's steers.
   - It is not answered, even through a XIAO that keeps no rules.
