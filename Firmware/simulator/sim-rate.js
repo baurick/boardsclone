@@ -7,7 +7,7 @@
 */
 // S.rateRoute(): GET and POST /api/rate as zWeb.ino apiRateGet / apiRatePost answer them (the numbers and refusals of RateControl.ino:
 // rcApply, rcLastLoop), with made-up values: a tractor at 5 mph (or parked, ?park=1), the pump on when the system is ON,
-// the flow following the target, a position going up and down a field for the page's applied map.
+// the flow following the target.
 // When the firmware's JSON changes (a new field), change it here too: the page is always the newest one from the firmware.
 "use strict";
 (function () {
@@ -28,11 +28,8 @@ function status() {
  const tg = run ? st.gpa * mph * WIDTH_IN / 5940 : 0;
  flow = run ? flow + (tg * (1 + 0.02 * Math.sin(t * 1.7)) - flow) * Math.min(1, dt * 1.5) : 0;
  const ap = run ? flow * 5940 / (mph * WIDTH_IN) : 0;
- // up and down a 90 m lane at 5 mph, a lane further east each time
- const lane = Math.floor(t / 40), along = (t % 40) * 2.235, y = lane % 2 ? 90 - along : along;
  return {ok: true, gpa: st.gpa, en: st.en, pins: st.pins, m: run ? 1 : 0, aog: 1, mph: mph, tg: tg, fl: flow, ap: ap,
-  ps: st.pins && run ? 42 + 3 * Math.sin(t * 0.9) : 0, du: run ? 28 + 10 * Math.sin(t * 0.5) : 0, k: st.k, kp: st.kp, ki: st.ki,
-  fix: 1, lat: 52 + y / 111195, lon: 5 + (lane * 6) / (111195 * Math.cos(52 * Math.PI / 180))};
+  ps: st.pins && run ? 42 + 3 * Math.sin(t * 0.9) : 0, du: run ? 28 + 10 * Math.sin(t * 0.5) : 0, k: st.k, kp: st.kp, ki: st.ki};
 }
 
 S.rateRoute = (method, path, q, body) => {

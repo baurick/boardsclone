@@ -40,7 +40,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
-| 26 Dec 2026 | The nitrogen [rate control](#rate-control) is a **Rate** tab of the main web page, no longer a page of its own (`/rate` is gone; `/api/rate` stays). |
+| 26 Dec 2026 | The nitrogen [rate control](#rate-control) is a **Rate** tab of the main web page, no longer a page of its own (`/rate` is gone; `/api/rate` stays), and the applied map is gone. |
 | 25 Dec 2026 | The Messages go to [AgOpenWeb's day log](#the-messages-in-agopenwebs-day-log) as they are written (UDP 9991): a whole day is kept there, not the last 60 lines. Both roles. Rates in Hz on the page and in the log. [Rate control](#rate-control): choose who owns pins 2/3/4. |
 | 24 Dec 2026 | Page: no text leaves its card any more. A long value (RTCM corrections, Connections, Machine module, Sprayer) now goes on to the next line ([radio corrections](#radio-corrections-for-an-implements-gps)). |
 | 23 Dec 2026 | [Start direction test](#start-direction-test): with a TM171 or an LSM6DSK320X, the IMU's accelerometer says at each start whether the tractor went forward or in reverse; two antennas say if it was right. It only measures, off by definition. |
