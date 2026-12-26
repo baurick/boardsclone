@@ -16,6 +16,7 @@
 # XIAO programs; a module page also gets its implement (window.SIM_IMPL). Writes:
 #   index.html          the start page (index.html here, with the versions and the commit filled in)
 #   teensy/index.html   the Teensy page
+#   teensy/rate/index.html  the Teensy's rate control page (RATE_PAGE in zWeb.ino)
 #   xiao/index.html     the XIAO page
 #   sprayer/index.html  the sprayer module's page
 #   seeder/index.html   the seed drill module's page
@@ -73,6 +74,15 @@ def raw_string(path, name):
     if not m:
         fail("no raw string %s in %s" % (name, path))
     return m.group(2)
+
+
+def c_strings(path, name):
+    """The text of `name` (const char name[] PROGMEM = "..." "...";): the C string literals joined, their escapes undone."""
+    m = re.search(r"\b" + name + r"\[\]\s*PROGMEM\s*=\s*((?:\s*\"(?:[^\"\\\n]|\\.)*\")+)\s*;", read(path))
+    if not m:
+        fail("no string %s in %s" % (name, path))
+    esc = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", "\"": "\"", "'": "'"}
+    return "".join(re.sub(r"\\(.)", lambda e: esc[e.group(1)], s) for s in re.findall(r"\"((?:[^\"\\\n]|\\.)*)\"", m.group(1)))
 
 
 def define(path, name):
@@ -251,7 +261,14 @@ def main():
         os.makedirs(os.path.join(out, name))
         with open(os.path.join(out, name, "index.html"), "w", encoding="utf-8") as f:
             f.write(html)
-    for js in ("sim-common.js", "sim-teensy.js", "sim-xiao.js", "sim-sprayer.js", "sim-seeder.js"):
+    # the Teensy's rate control page (GET /rate, RATE_PAGE in zWeb.ino), a string of its own, one folder down
+    rate_path = os.path.join(fw, "zWeb.ino")
+    html = inject(c_strings(rate_path, "RATE_PAGE"), head + '<script src="../../sim-common.js"></script>\n<script src="../../sim-rate.js"></script>\n',
+                  os.path.relpath(rate_path, ROOT))
+    os.makedirs(os.path.join(out, "teensy", "rate"))
+    with open(os.path.join(out, "teensy", "rate", "index.html"), "w", encoding="utf-8") as f:
+        f.write(html)
+    for js in ("sim-common.js", "sim-teensy.js", "sim-rate.js", "sim-xiao.js", "sim-sprayer.js", "sim-seeder.js"):
         shutil.copy(os.path.join(HERE, js), out)
     # the AgOpenGPS settings page: plain files, nothing from the firmware (README.md, "Set up AgOpenGPS from your measures")
     os.makedirs(os.path.join(out, "aow-settings"))

@@ -1845,13 +1845,47 @@ async function modulePagesMore(browser, port) {
  }
 }
 
+// the Teensy's rate control page (RATE_PAGE in zWeb.ino): the target moved and kept, the system on with the pump running, the target
+// held at its ends (5 to 20), the pins refused while the tractor drives and changed with it parked
+async function ratePage(browser, port) {
+ let what = "Rate page";
+ let pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/rate/", what);
+ await expectSoon(pg, what, "#gpa", /^10\.0$/);
+ await expect(pg, what, "#en", /^OFF$/);
+ await expect(pg, what, "#m", /^off$/);
+ await pg.click("button:text-is('+5')");
+ await expectSoon(pg, what, "#gpa", /^15\.0$/);
+ await pg.click("button:text-is('+5')"); await pg.click("button:text-is('+5')");
+ await expectSoon(pg, what, "#gpa", /^20\.0$/);
+ await pg.click("button.act");
+ await expectSoon(pg, what, "#en", /^ON$/);
+ await expectSoon(pg, what, "#m", /^RUNNING$/);
+ await expectSoon(pg, what, "#mph", /^5\.0$/);
+ await expectSoon(pg, what, "#ap", /^(19\.[5-9]|20\.[0-5])$/, 8000);
+ await shot(pg, "teensy-rate");
+ await pg.click("button.sm >> text=Non-Keya steering");
+ await expectSoon(pg, what, "#pinNote", /^autosteer is engaged/);
+ await expect(pg, what, "#pinOwner", /^Rate control$/);
+ await pg.close();
+ what = "Rate page, parked";
+ pg = await page(browser, "http://127.0.0.1:" + port + "/Boards/teensy/rate/?park=1", what);
+ await pg.click("button.act");
+ await pg.waitForTimeout(1200);
+ await expect(pg, what, "#m", /^off$/);
+ await expect(pg, what, "#mph", /^0\.0$/);
+ await pg.click("button.sm >> text=Non-Keya steering");
+ await expectSoon(pg, what, "#pinOwner", /^Non-Keya steering$/);
+ await expect(pg, what, "#en", /^OFF \(pins assigned to steering\)$/);
+ await pg.close();
+}
+
 (async () => {
  await new Promise(r => server.listen(0, "127.0.0.1", r));
  const port = server.address().port;
  if (shots) fs.mkdirSync(shots, {recursive: true});
  const browser = await chromium.launch();
  // the Teensy's pages and the modules' side by side: the check mostly waits, and one after the other took 9 of its 10 minutes
- await Promise.all([teensyPages(browser, port).then(() => teensyPagesMore(browser, port)),
+ await Promise.all([teensyPages(browser, port).then(() => teensyPagesMore(browser, port)).then(() => ratePage(browser, port)),
   modulePages(browser, port).then(() => modulePagesMore(browser, port))]);
  await browser.close();
  server.close();

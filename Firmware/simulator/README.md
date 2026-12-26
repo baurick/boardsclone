@@ -109,6 +109,16 @@ Everything on the module pages works:
 - the seed drill page: network settings, relay setting, restart and program update
 - the sprayer page: calibration, the flow meter test (the pretend meter gives 450 pulses a litre whatever value is in use), the rate control card (the valve on the board's two valve pins or on two relays, **+** and **−**, automatic; the pretend pump does not follow the valve, so its pressure and flow stay the pretend tractor's), Wi-Fi settings, total reset, restart and program update (any `.bin`, or another file to see it refused)
 
+### The Teensy's rate control page
+
+The six-row nitrogen rate controller's own page (`/rate` on the module, `RATE_PAGE` in `zWeb.ino`) is at `teensy/rate/`, cut out of the firmware as it is. It has a strip at the top and its own pretend controller (`sim-rate.js`), with the numbers and refusals of `RateControl.ino` and `apiRatePost`:
+
+- the target is held between 5 and 20 gal/ac; the system starts OFF; the pins start on rate control, so the page shows something
+- with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it; the Map tab draws the points as a drive up and down a field
+- changing the pin owner is refused while the tractor drives (autosteer engaged), and done with it parked (`?park=1`, or the strip's link)
+
+Not played: the pretend valve and its tuning (Kp and Ki are kept, nothing follows them).
+
 ### Links
 
 - The choices are in the page address, for example `teensy/?gps=f9p&imu=bno&motor=keya&prog=aog`. So a link opens a given set-up.
@@ -120,6 +130,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 26 Dec 2026 | The Teensy's nitrogen rate control page (`/rate`) is in the simulator, at [`teensy/rate/`](#the-teensys-rate-control-page). "Install from GitHub" and the site's links point at `baurick/boardsclone`. |
 | 24 Dec 2026 | The check: on the Teensy page's Status and Machine tabs no value leaves its card, with the longest ones, in three columns and on a phone. A question box may take up to 5 s to open or close on a busy runner. |
 | 23 Dec 2026 | The IMU tab's start direction test: once switched on, a pretend start from standstill every minute (one in three in reverse), checked against the antennas with two of them. |
 | 22 Dec 2026 | Choice [CAN bus](#choosing-the-set-up): every steer-ready tractor the firmware knows; and [Steering](#choosing-the-set-up) by the tractor's own. Choice [Wheel IMU](#choosing-the-set-up): it can steer instead of the WAS. The check runs its two halves side by side. |
@@ -212,6 +223,7 @@ The pretend Teensy, XIAO and sprayer module run those same builds.
 | `sim-xiao.js` | the XIAO page's requests (v4.5_XIAO_ESP32.ino) answered by a pretend XIAO, with the module behind it |
 | `sim-seeder.js` | the seed drill module page's requests (Seeder_ESP32 zNet.ino) answered by a pretend Relay24_ESP32, sowing what the tractor sows |
 | `sim-sprayer.js` | the sprayer module page's requests (Sprayer_ESP32 zNet.ino) answered by a pretend ESP32, spraying what the tractor sprays |
+| `sim-rate.js` | the Teensy's rate control page's `/api/rate` (zWeb.ino) answered by a pretend rate controller |
 | `smoke-test.js` | the check: `node Firmware/simulator/smoke-test.js _site [screenshots]` (needs the `playwright` package) |
 
 `smoke-test.js` also opens the sprayer and Teensy pages inside a frame with the sandbox of an AgOpenWeb web card (`/Boards/_card`, served by the check only). There the browser's own pop-ups show nothing, so:
