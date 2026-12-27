@@ -296,7 +296,7 @@ p.chk{text-align:right;margin:4px 0 0}
   <label class="rateIn" for="rateBg">Gallons caught</label><input id="rateBg" inputmode="decimal">
   <label class="rateIn" for="rateBm">Minutes timed</label><input id="rateBm" inputmode="decimal">
   <div class="row"><button class="sec" type="button" data-rate="bucket">Calculate Pulses/gal</button></div>
-  <p class="note" id="rateBn">Flow actual now: <span id="rateBf">–</span> gpm. Check the result, then press Save.</p></div>
+ <p class="note">Flow actual now: <span id="rateBf">–</span> gpm. <span id="rateBn">Check the result, then press Save.</span></p></div>
 </div>
 <details class="card" style="margin-top:12px"><summary><b>How to calibrate</b></summary><ol>
  <li><b>Flow meter (Pulses/gal):</b> use water with lines connected. Run the pump into a bucket at steady flow, time it and measure the gallons caught. New Pulses/gal = old Pulses/gal x (Flow actual shown / true flow). True flow = gal caught / minutes timed. Repeat until Flow actual matches the bucket within 2%. Many meters print a K-factor; use it as the start.</li>
