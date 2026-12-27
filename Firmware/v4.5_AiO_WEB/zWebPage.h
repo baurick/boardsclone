@@ -292,11 +292,11 @@ p.chk{text-align:right;margin:4px 0 0}
   <label class="rateIn" for="rateKp">Kp</label><input id="rateKp" inputmode="decimal"><label class="rateIn" for="rateKi">Ki</label><input id="rateKi" inputmode="decimal">
   <div class="row"><button class="act" type="button" data-rate="cal">Save</button></div>
   <h2 style="margin-top:14px">Flow meter bucket test</h2>
-  <p class="note" style="margin:0 0 6px">Run the pump at a steady flow into a bucket for a timed period. Then enter what you caught: the Pulses/gal above is corrected from the Flow actual shown now.</p>
+  <p class="note" style="margin:0 0 6px">The pump only runs when System is ON, AgOpenGPS requests it with a section on, speed is at least 0.5 mph and pressure is under 90 psi: drive slowly, or use the AgOpenGPS simulator speed. Hold a steady flow (watch Flow actual) into a bucket for a timed period, then enter what you caught. The Pulses/gal is corrected from the average Flow actual of the last readings and the saved Pulses/gal.</p>
   <label class="rateIn" for="rateBg">Gallons caught</label><input id="rateBg" inputmode="decimal">
   <label class="rateIn" for="rateBm">Minutes timed</label><input id="rateBm" inputmode="decimal">
   <div class="row"><button class="sec" type="button" data-rate="bucket">Calculate Pulses/gal</button></div>
- <p class="note">Flow actual now: <span id="rateBf">–</span> gpm. <span id="rateBn">Check the result, then press Save.</span></p></div>
+  <p class="note">Flow actual now: <span id="rateBf">–</span> gpm. <span id="rateBn">Check the result, then press Save.</span></p></div>
 </div>
 <details class="card" style="margin-top:12px"><summary><b>How to calibrate</b></summary><ol>
  <li><b>Flow meter (Pulses/gal):</b> use water with lines connected. Run the pump into a bucket at steady flow, time it and measure the gallons caught. New Pulses/gal = old Pulses/gal x (Flow actual shown / true flow). True flow = gal caught / minutes timed. Repeat until Flow actual matches the bucket within 2%. Many meters print a K-factor; use it as the start.</li>
@@ -2076,9 +2076,10 @@ $("crNext").addEventListener("click",()=>{if(cr&&!cr.stop)crNextStep();});
 $("crStop").addEventListener("click",()=>{if(cr)cr.stop="done";});
 
 // ---- the Teensy's nitrogen rate control (RateControl.ino, /api/rate)
-let rateG=10,rateFilled=false,rateFl=0;
+let rateG=10,rateFilled=false,rateFl=0,rateKs=0,rateFh=[];
 function rateShow(d){
- if(!d.ok)return;rateG=d.gpa;rateFl=d.fl;$("rateBf").textContent=d.fl.toFixed(2);$("rateGpa").textContent=d.gpa.toFixed(1);
+ if(!d.ok)return;rateG=d.gpa;rateFl=d.fl;if(d.k!==rateKs){rateKs=d.k;rateFh=[];}   /* readings made with another K do not count */
+ if(d.fl>0){rateFh.push(d.fl);if(rateFh.length>10)rateFh.shift();}else rateFh=[];$("rateBf").textContent=d.fl.toFixed(2);$("rateGpa").textContent=d.gpa.toFixed(1);
  $("rateEn").textContent=d.pins?(d.en?"ON":"OFF"):"OFF (pins assigned to steering)";$("rateEn").className=d.pins&&d.en?"ok":"bad";
  $("ratePinOwner").textContent=d.pins?"Rate control":"Non-Keya steering";
  $("ratePinNote").textContent=d.pins?"Rate control uses pins 2/3/4 and pressure input A10; non-Keya steering uses pads 42/43/44.":"Non-Keya steering uses pins 2/3/4 and pressure input A10 when enabled; rate-control outputs are disabled.";
@@ -2088,11 +2089,12 @@ function rateShow(d){
  if(!rateFilled){rateFilled=true;$("rateK").value=d.k;$("rateKp").value=d.kp;$("rateKi").value=d.ki;}
 }
 function rateBucket(){   /* new Pulses/gal = old x (Flow actual shown / true flow); true flow = gallons caught / minutes */
- const g=parseFloat($("rateBg").value),m=parseFloat($("rateBm").value),k=parseFloat($("rateK").value),n=$("rateBn");
+ const num=id=>parseFloat($(id).value.replace(",","."));
+ const g=num("rateBg"),m=num("rateBm"),k=rateKs,n=$("rateBn"),fl=rateFh.length?rateFh.reduce((a,b)=>a+b,0)/rateFh.length:0;
  if(!(g>0&&m>0))n.textContent="Enter the gallons caught and the minutes timed.";
- else if(!(k>0))n.textContent="Pulses/gal is empty.";
- else if(!(rateFl>0))n.textContent="Flow actual is 0: the pump must be running at a steady flow while you catch.";
- else{const t=g/m,nk=k*rateFl/t;$("rateK").value=nk.toFixed(1);n.textContent="True flow "+t.toFixed(2)+" gpm, Flow actual "+rateFl.toFixed(2)+" gpm: Pulses/gal "+k+" → "+nk.toFixed(1)+". Press Save, then check again.";}
+ else if(!(k>0))n.textContent="Saved Pulses/gal not known yet.";
+ else if(!(fl>0))n.textContent="Flow actual is 0: the pump must be running (System ON, AgOpenGPS requesting, section on, speed at least 0.5 mph) at a steady flow while you catch.";
+ else{const t=g/m,nk=k*fl/t;$("rateK").value=nk.toFixed(1);n.textContent="True flow "+t.toFixed(2)+" gpm, average Flow actual "+fl.toFixed(2)+" gpm ("+rateFh.length+" readings): saved Pulses/gal "+k+" → "+nk.toFixed(1)+". Press Save, then check again.";}
 }
 async function rateAsk(b){
  try{const d=await getJ("/api/rate",b?{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:b}:{});
