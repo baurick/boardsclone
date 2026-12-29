@@ -1856,14 +1856,27 @@ async function ratePage(browser, port) {
  await expect(pg, what, "#rateM", /^off$/);
  await pg.click("#t-rate button:text-is('+5')");
  await expectSoon(pg, what, "#rateGpa", /^15\.0$/);
- await pg.click("#t-rate button:text-is('+5')"); await pg.click("#t-rate button:text-is('+5')");
- await expectSoon(pg, what, "#rateGpa", /^20\.0$/);
+ for (const g of [20, 25, 30, 30]) {   // held at the top, 30
+  await pg.click("#t-rate button:text-is('+5')");
+  await expectSoon(pg, what, "#rateGpa", new RegExp("^" + g + "\\.0$"));
+ }
  await pg.click("#t-rate button.act >> text=System ON");
  await expectSoon(pg, what, "#rateEn", /^ON$/);
  await expectSoon(pg, what, "#rateM", /^RUNNING$/);
  await expectSoon(pg, what, "#rateMph", /^5\.0$/);
- await expectSoon(pg, what, "#rateAp", /^(19\.[5-9]|20\.[0-5])$/, 8000);
+ await expectSoon(pg, what, "#rateAp", /^(29\.[3-9]|30\.[0-7])$/, 8000);
+ await expectSoon(pg, what, "#rateLeft", /^4\d\d of 500 gal \(\d+%\)$/, 8000);   // the pump uses the tank
  await shot(pg, "teensy-rate");
+ await pg.click("#t-rate button.off >> text=System OFF");
+ await expectSoon(pg, what, "#rateM", /^off$/);
+ await pg.click('#t-rate [data-rate="refill"]');
+ await pg.click("#askYes");
+ await expectSoon(pg, what, "#rateLeft", /^500 of 500 gal \(100%\)$/);
+ await pg.fill("#rateTank", "300");
+ await pg.click('#t-rate [data-rate="cal"]');
+ await expectSoon(pg, what, "#rateLeft", /^300 of 300 gal \(100%\)$/);
+ await pg.click("#t-rate button.act >> text=System ON");
+ await expectSoon(pg, what, "#rateM", /^RUNNING$/);
  await pg.click("#t-rate button.sm >> text=Non-Keya steering");
  await expectSoon(pg, what, "#ratePinNote", /^autosteer is engaged/);
  await expect(pg, what, "#ratePinOwner", /^Rate control$/);

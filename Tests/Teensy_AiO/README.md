@@ -35,6 +35,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 29 Dec 2026 | The rate control scenario of [the users](#the-users) checks the tank gauge (flow pulses, power-off, size, reset) and the 30 gal/ac limit. |
 | 28 Dec 2026 | New scenario: the rate control's flow meter [calibration run](#the-users); the pretend Teensy now keeps pin interrupts, to send flow pulses. |
 | 26 Dec 2026 | [The pages test](#the-users) checks the Rate tab on the main page and the removal of `/rate`. |
 | 25 Dec 2026 | Two scenarios: the module's Messages reach AgOpenWeb's day log (UDP 9991), as Tractor and as Implement, once each, and again when AgOpenWeb comes back. Rates written in Hz. |

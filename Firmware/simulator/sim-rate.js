@@ -12,10 +12,10 @@
 "use strict";
 (function () {
 const S = window.AioSim, KEY = "aiosim.rate";
-const WIDTH_IN = 6 * 30, GPA_MIN = 5, GPA_MAX = 20, MIN_MPH = 0.5, PSI_ALARM = 90;
+const WIDTH_IN = 6 * 30, GPA_MIN = 5, GPA_MAX = 30, MIN_MPH = 0.5, PSI_ALARM = 90;
 const parked = S.opt.park === "1", mph = parked ? 0 : 5;
 // as the module comes: 10 gal/ac, K 1000, Kp 0.8, Ki 0.4, system OFF; the pins are given to rate control, so the page shows something
-const st = Object.assign({gpa: 10, en: 0, pins: 1, k: 1000, kp: 0.8, ki: 0.4}, JSON.parse(sessionStorage.getItem(KEY) || "{}"));
+const st = Object.assign({gpa: 10, en: 0, pins: 1, k: 1000, kp: 0.8, ki: 0.4, tank: 500, used: 0}, JSON.parse(sessionStorage.getItem(KEY) || "{}"));
 const t0 = Date.now();
 let flow = 0, last = Date.now();
 // the calibration run: 20 s, 2 s settle, a pretend meter of 900 pulses/gal
@@ -34,22 +34,25 @@ function status() {
  const run = !!(st.pins && (cal === 1 || (st.en && mph >= MIN_MPH)));
  const tg = run ? st.gpa * (cal === 1 ? 5 : mph) * WIDTH_IN / 5940 : 0;
  flow = run ? flow + (tg * (1 + 0.02 * Math.sin(t * 1.7)) - flow) * Math.min(1, dt * 1.5) : 0;
+ if (flow) { st.used += flow * dt / 60 * METER; sessionStorage.setItem(KEY, JSON.stringify(st)); }
  const ap = run && mph >= MIN_MPH ? flow * 5940 / (mph * WIDTH_IN) : 0;
  return {ok: true, gpa: st.gpa, en: st.en, pins: st.pins, m: run ? 1 : 0, aog: 1, mph: mph, tg: tg, fl: flow, ap: ap,
   ps: st.pins && run ? 42 + 3 * Math.sin(t * 0.9) : 0, du: run ? 28 + 10 * Math.sin(t * 0.5) : 0, k: st.k, kp: st.kp, ki: st.ki,
-  cal: cal, cr: cal === 1 ? Math.ceil((CAL_MS - (now - calStart)) / 1000) : 0, cp: calPulses(now), cw: calWhy};
+  cal: cal, cr: cal === 1 ? Math.ceil((CAL_MS - (now - calStart)) / 1000) : 0, cp: calPulses(now), cw: calWhy,
+  tank: st.tank, left: Math.max(0, st.tank - st.used / st.k)};
 }
 
 S.rateRoute = (method, path, q, body) => {
  if (path !== "/api/rate") return null;
  if (method === "POST") {
   const f = S.form(body), v = {};
-  for (const n of ["rate", "en", "k", "kp", "ki", "pins", "calrun", "calgal"]) {
+  for (const n of ["rate", "en", "k", "kp", "ki", "pins", "calrun", "calgal", "tank", "refill"]) {
    v[n] = f[n] === undefined ? NaN : num(f[n]);
    if (f[n] !== undefined && (f[n].trim() === "" || !isFinite(v[n]))) return S.err(400, "rate control: a number was expected");
   }
   if (!isNaN(v.pins) && v.pins !== 0 && v.pins !== 1) return S.err(400, "rate control: pins must be 0 or 1");
   if (!isNaN(v.pins) && v.pins !== st.pins && !parked) return S.err(409, "autosteer is engaged - disengage it before changing pin assignment");
+  if (!isNaN(v.tank) && !(v.tank >= 1 && v.tank <= 10000)) return S.err(400, "rate control: tank size must be 1 to 10000 gal");
   if (v.calrun === 1 && cal !== 1) {
    if (!st.pins) return S.err(409, "assign pins 2/3/4 to rate control first");
    if (!parked) return S.err(409, "the tractor is moving or its speed is unknown - stop and wait for a fresh zero-speed reading before calibrating");
@@ -61,6 +64,8 @@ S.rateRoute = (method, path, q, body) => {
   if (!isNaN(v.k) && v.k > 0) st.k = v.k;
   if (!isNaN(v.kp)) st.kp = clamp(v.kp, 0, 10);
   if (!isNaN(v.ki)) st.ki = clamp(v.ki, 0, 10);
+  if (!isNaN(v.tank)) st.tank = v.tank;
+  if (v.refill === 1) st.used = 0;
   if (v.calrun === 1 && cal !== 1) { cal = 1; calStart = Date.now(); calWhy = ""; }
   else if (v.calrun === 0) stopCal("Stop pressed", Date.now());
   if (!isNaN(v.calgal)) {

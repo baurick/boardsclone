@@ -16,7 +16,7 @@ const uint8_t RC_PIN_FLOW   = 38;              // flow meter pulse input (A14, A
 const uint8_t RC_PIN_PRESS  = A10;             // pin 24: Ampseal pin 10 "Pres/Rem" (pressure sense)
 
 const float RC_WIDTH_IN = 6 * 30.0;
-const float RC_GPA_MIN = 5.0, RC_GPA_MAX = 20.0;
+const float RC_GPA_MIN = 5.0, RC_GPA_MAX = 30.0;
 const float RC_MIN_MPH = 0.5;
 const float RC_PSI_FULL = 100.0;          // 0.5-4.5 V transducer full scale
 const float RC_PRESS_DIV = 1.517;         // sensor volts / Teensy volts: the board's 6.2k/12k divider (R6/R55)
@@ -51,9 +51,50 @@ uint32_t rcCalStartMs = 0, rcCalStopMs = 0, rcCalFrom = 0, rcCalPulses = 0;
 const char *rcCalWhy = "";                // why the run stopped early
 bool rateCalMoving();                     // zWeb.ino
 
+// Tank gauge: flow meter pulses since the tank was last filled, saved so the level is kept over a power-off
+const int RC_TANK_ADDR = 560;             // after the rate settings (512-535)
+const uint16_t RC_TANK_MAGIC = 0x4B54;
+const float RC_TANK_MIN = 1, RC_TANK_MAX = 10000;
+const uint32_t RC_TANK_SAVE_MS = 30000;   // while the flow meter runs; also 2 s after it stops
+struct RcTank {
+  uint16_t magic;
+  float gal;            // full tank, gallons
+  uint32_t used;        // pulses since the last fill
+} rcTank = {RC_TANK_MAGIC, 500.0, 0};
+uint32_t rcTankSeen = 0, rcTankSaved = 0, rcTankSaveMs = 0, rcTankPulseMs = 0;
+
 void rcSave() { EEPROM.put(RC_EEPROM_ADDR, rc); }
 
 void rcOnPulse() { rcPulses++; }
+
+void rcTankSave() {
+  EEPROM.put(RC_TANK_ADDR, rcTank);
+  rcTankSaved = rcTank.used;
+  rcTankSaveMs = millis();
+}
+
+static void rcTankCount() {
+  noInterrupts(); uint32_t p = rcPulses; interrupts();
+  if (p == rcTankSeen) return;
+  rcTank.used += p - rcTankSeen;
+  rcTankSeen = p;
+  rcTankPulseMs = millis();
+}
+
+float rcTankLeft() { return max(rcTank.gal - rcTank.used / rc.pulsesPerGal, 0.0f); }
+
+void rcTankRefill() {
+  rcTankCount();
+  rcTank.used = 0;
+  rcTankSave();
+  StatusLog.line("[status] Rate tank reset to full: %.0f gal", rcTank.gal);
+}
+
+void rcTankSize(float gal) {
+  if (isnan(gal)) return;
+  rcTank.gal = constrain(gal, RC_TANK_MIN, RC_TANK_MAX);
+  rcTankSave();
+}
 
 void rcClose() {
   if (rc.ratePins) {
@@ -92,6 +133,8 @@ void rcCalStop(const char *why) {
 void rcStop(const char *why) {
   rcCalStop(why);
   rcClose();
+  rcTankCount();
+  if (rcTank.used != rcTankSaved) rcTankSave();
 }
 
 // New Pulses/gal from the pulses of the last calibration run; false = no usable run
@@ -152,10 +195,10 @@ size_t rcStatusJson(char *buf, size_t cap) {
   return snprintf(buf, cap,
     "{\"ok\":true,\"gpa\":%.1f,\"en\":%d,\"pins\":%d,\"m\":%d,\"aog\":%d,\"mph\":%.2f,\"tg\":%.3f,\"fl\":%.3f,"
     "\"ap\":%.1f,\"ps\":%.1f,\"du\":%.0f,\"k\":%.1f,\"kp\":%.2f,\"ki\":%.2f,"
-    "\"cal\":%d,\"cr\":%lu,\"cp\":%lu,\"cw\":\"%s\"}",
+    "\"cal\":%d,\"cr\":%lu,\"cp\":%lu,\"cw\":\"%s\",\"tank\":%.0f,\"left\":%.1f}",
     rc.gpa, rc.enabled, rc.ratePins, rcPumpOn, (millis() - rcLastAog) < 1000, mph, rcTargetGPM,
     rcFlowGPM, applied, rcPsi, rcDuty, rc.pulsesPerGal, rc.kp, rc.ki,
-    rcCal, (unsigned long)left, (unsigned long)calPulses, rcCalWhy);
+    rcCal, (unsigned long)left, (unsigned long)calPulses, rcCalWhy, rcTank.gal, rcTankLeft());
 }
 
 // The sprayer module's PGN 160 and 161 (source 123), once a second, to the program's UDP 9999 as
@@ -225,6 +268,10 @@ void rateSetup() {
   if (s.magic == RC_MAGIC && s.gpa >= RC_GPA_MIN && s.gpa <= RC_GPA_MAX &&
       s.pulsesPerGal > 0 && s.ratePins <= 1) rc = s;
   rc.enabled = 0;  // A saved ON state never starts application automatically after a power-up.
+  RcTank t;
+  EEPROM.get(RC_TANK_ADDR, t);
+  if (t.magic == RC_TANK_MAGIC && t.gal >= RC_TANK_MIN && t.gal <= RC_TANK_MAX) rcTank = t;
+  rcTankSaved = rcTank.used;
   rcAssignPins();
   if (rc.ratePins) rcRatePinsSetup();
   rcClose();
@@ -235,6 +282,10 @@ void rateLoop() {
   if (now - rcLastLoop < RC_LOOP_MS) return;
   float dt = (now - rcLastLoop) / 1000.0f;
   rcLastLoop = now;
+
+  rcTankCount();
+  if (rcTank.used != rcTankSaved && (millis() - rcTankPulseMs >= 2000 || millis() - rcTankSaveMs >= RC_TANK_SAVE_MS))
+    rcTankSave();
 
   if (rcCal == RC_CAL_SETTLE && now - rcCalStopMs >= RC_CAL_SETTLE_MS) {
     noInterrupts(); rcCalPulses = rcPulses - rcCalFrom; interrupts();

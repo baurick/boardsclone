@@ -40,6 +40,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 29 Dec 2026 | [Rate control](#rate-control): the target rate goes up to 30 gal/ac. The Status card has a tank gauge worked out from the flow meter, with **Tank filled: reset to full** and a tank size setting. |
 | 28 Dec 2026 | [Rate control](#rate-control): pin assignment and calibration are one card. Calibrate by running the pump 20 s, entering the gallons caught and pressing Calibrate (replaces the bucket test). |
 | 26 Dec 2026 | [Rate control](#rate-control) moves to the main page's **Rate** tab; `/rate` and the applied map are removed (`/api/rate` stays). A bucket test calculates Pulses/gal from gallons caught and minutes timed. |
 | 25 Dec 2026 | The Messages go to [AgOpenWeb's day log](#the-messages-in-agopenwebs-day-log) as they are written (UDP 9991): a whole day is kept there, not the last 60 lines. Both roles. Rates in Hz on the page and in the log. [Rate control](#rate-control): choose who owns pins 2/3/4. |
@@ -1197,6 +1198,12 @@ firmware has only a design paper for it; what it has is a "virtual WAS" from the
 The six-row nitrogen rate controller is the **Rate** tab of the module's web page. It uses pin 2 for the valve PWM, pin 4 for
 direction, pin 3 for the pump, pin 38 for the flow meter and A10 for pressure.
 Rate control always starts **OFF** after power-up; press **System ON** on the tab when ready to apply product.
+The target rate goes from 5 to 30 gal/ac.
+
+**Tank gauge** (in the Status card): gallons left = tank size − flow meter pulses / Pulses/gal, calibration runs
+included. Press **Tank filled: reset to full** after filling up. Set **Tank size (gal)** under Settings (500 to start)
+and press **Save**. The level is saved in the EEPROM. It is only as good as the calibration; it turns yellow below 20%
+and red below 10%.
 
 **Pin assignment** (saved in the EEPROM, change only with the tractor stopped and autosteer off):
 

@@ -113,7 +113,8 @@ Everything on the module pages works:
 
 The six-row nitrogen rate controller is the **Rate** tab of the Teensy page (`teensy/`), cut out of the firmware as it is. Behind it is its own pretend controller (`sim-rate.js`), with the numbers and refusals of `RateControl.ino` and `apiRatePost`:
 
-- the target is held between 5 and 20 gal/ac; the system starts OFF; the pins start on rate control, so the page shows something
+- the target is held between 5 and 30 gal/ac; the system starts OFF; the pins start on rate control, so the page shows something
+- the tank gauge (500 gal) goes down as the pretend pump runs; **Tank filled** fills it again
 - with **System ON** and the tractor driving (5 mph) the pump runs, the flow follows the target and the applied rate comes to it
 - changing the pin owner is refused while the tractor drives (autosteer engaged), and done with it parked (`?park=1`, or the strip's link)
 - parked, **Run pump 20 s** counts pretend pulses (a meter of 900 pulses/gal) and **Calibrate** sets Pulses/gal from the gallons entered
@@ -131,6 +132,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 29 Dec 2026 | The Teensy's [rate control page](#the-teensys-rate-control-page) goes up to 30 gal/ac and plays the tank gauge. |
 | 28 Dec 2026 | The Teensy's [rate control page](#the-teensys-rate-control-page) plays the 20-second calibration run. |
 | 26 Dec 2026 | The Teensy's nitrogen rate control is a Rate tab of the Teensy page in the simulator ([details](#the-teensys-rate-control-page)). "Install from GitHub" and the site's links point at `baurick/boardsclone`. |
 | 24 Dec 2026 | The check: on the Teensy page's Status and Machine tabs no value leaves its card, with the longest ones, in three columns and on a phone. A question box may take up to 5 s to open or close on a busy runner. |

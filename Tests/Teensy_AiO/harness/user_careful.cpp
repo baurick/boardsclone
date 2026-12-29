@@ -192,6 +192,24 @@ SCENARIO(User::Careful, "careful-rate-cal", "Calibrates the flow meter: the pump
     r = w.http("GET", "/api/rate");
     must("cal-drive-off", w.aio.dev.level[3] == LOW && r.json["cw"].str() == "the tractor moved",
          "Driving off stops the run", r.body);
+
+    r = w.http("GET", "/api/rate");
+    must("tank-used", r.json["tank"].num() == 500 && fabs(r.json["left"].num() - 498.5) < 0.06,
+         "The tank gauge goes down by the flow meter: 900 pulses at 600 pulses/gal = 1.5 of 500 gal", r.body);
+    w.aio.powerOff();
+    w.run(1000);
+    w.aio.powerOn();
+    w.run(8000);
+    r = w.http("GET", "/api/rate");
+    must("tank-kept", fabs(r.json["left"].num() - 498.5) < 0.06, "The tank level is kept over a power-off", r.body);
+    r = w.http("POST", "/api/rate", "tank=0");
+    must("tank-size-bad", r.code == 400, "A tank size of 0 gal is refused", r.body);
+    r = w.http("POST", "/api/rate", "tank=300");
+    must("tank-size", r.code == 200 && r.json["tank"].num() == 300 && fabs(r.json["left"].num() - 298.5) < 0.06, "The tank size is changed", r.body);
+    r = w.http("POST", "/api/rate", "refill=1");
+    must("tank-refill", r.code == 200 && r.json["left"].num() == 300, "Tank filled: the gauge is full again", r.body);
+    r = w.http("POST", "/api/rate", "rate=35");
+    must("rate-max", r.json["gpa"].num() == 30, "The target rate stops at 30 gal/ac", r.body);
     reportRules(w);
 }
 

@@ -123,6 +123,8 @@ progress{width:100%;height:14px}
 .rateBtns button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:64px;font:inherit;font-size:24px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .rateBtns button.act{border:0;background:var(--acc);color:var(--accInk)}.rateBtns button.off{border-color:var(--bad);color:var(--bad)}
 .rateBtns button.sm{grid-column:1/-1;min-height:48px;font-size:16px}
+.tank{height:22px;margin-top:8px;border:1px solid var(--line);border-radius:11px;overflow:hidden}.tank i{display:block;height:100%;width:0;background:var(--ok)}
+.tank i.warn{background:var(--warn)}.tank i.bad{background:var(--bad)}
 .rateIn{display:block;color:var(--mute);margin:8px 0 2px}.rateIn+input{font:inherit;font-size:18px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .hidden{display:none!important}
 /* implement mode (README "Implement mode"): the cards and options of steering and of the program's sentences are not shown */
@@ -284,7 +286,9 @@ p.chk{text-align:right;margin:4px 0 0}
  <div class="card"><h2>Status</h2><dl><dt>System</dt><dd id="rateEn">–</dd><dt>Pump</dt><dd id="rateM">–</dd><dt>AOG link</dt><dd id="rateAog">–</dd>
   <dt>Speed</dt><dd><span id="rateMph">–</span> mph</dd><dt>Flow target</dt><dd><span id="rateTg">–</span> gpm</dd>
   <dt>Flow actual</dt><dd><span id="rateFl">–</span> gpm</dd><dt>Applied</dt><dd><span id="rateAp">–</span> gal/ac</dd>
-  <dt>Pressure</dt><dd><span id="ratePs">–</span> psi</dd><dt>Valve drive</dt><dd><span id="rateDu">–</span> %</dd></dl></div>
+  <dt>Pressure</dt><dd><span id="ratePs">–</span> psi</dd><dt>Valve drive</dt><dd><span id="rateDu">–</span> %</dd><dt>Tank</dt><dd id="rateLeft">–</dd></dl>
+  <div class="tank" id="rateGauge" role="meter" aria-label="Tank level" aria-valuemin="0" aria-valuemax="100"><i id="rateFill"></i></div>
+  <div class="row"><button class="sec" type="button" data-rate="refill">Tank filled: reset to full</button></div></div>
 </div>
 <div class="card" style="margin-top:12px">
  <h2>Pin assignment</h2><dl><dt>Pins 2/3/4</dt><dd id="ratePinOwner">–</dd></dl>
@@ -299,6 +303,7 @@ p.chk{text-align:right;margin:4px 0 0}
   <p class="note bad" id="rateCalErr" role="alert"></p>
   <h2 style="margin-top:14px">Settings</h2><label class="rateIn" for="rateK">Pulses/gal</label><input id="rateK" inputmode="decimal">
   <label class="rateIn" for="rateKp">Kp</label><input id="rateKp" inputmode="decimal"><label class="rateIn" for="rateKi">Ki</label><input id="rateKi" inputmode="decimal">
+  <label class="rateIn" for="rateTank">Tank size (gal)</label><input id="rateTank" inputmode="decimal">
   <div class="row"><button class="act" type="button" data-rate="cal">Save</button></div></div>
 <details class="card" style="margin-top:12px"><summary><b>How to calibrate</b></summary><ol>
  <li><b>Flow meter (Pulses/gal):</b> use water with lines connected and the section valves open. Press Run pump 20 s, catch everything that comes out (all 6 rows), measure it in gallons, enter it and press Calibrate. Run it again: 20 s of flow should match gallons = pulses counted / Pulses/gal within 2%. Many meters print a K-factor; use it as the start.</li>
@@ -2078,7 +2083,7 @@ $("crNext").addEventListener("click",()=>{if(cr&&!cr.stop)crNextStep();});
 $("crStop").addEventListener("click",()=>{if(cr)cr.stop="done";});
 
 // ---- the Teensy's nitrogen rate control (RateControl.ino, /api/rate)
-let rateG=10,rateFilled=false,rateSaved=false;
+let rateG=10,rateFilled=false,rateSaved=false,rateTankG=0;
 function rateShow(d){
  if(!d.ok)return;rateG=d.gpa;$("rateGpa").textContent=d.gpa.toFixed(1);
  $("rateEn").textContent=d.pins?(d.en?"ON":"OFF"):"OFF (pins assigned to steering)";$("rateEn").className=d.pins&&d.en?"ok":"bad";
@@ -2087,7 +2092,10 @@ function rateShow(d){
  $("rateM").textContent=d.m?"RUNNING":"off";$("rateAog").textContent=d.aog?"ok":"NO DATA";
  $("rateMph").textContent=d.mph.toFixed(1);$("rateTg").textContent=d.tg.toFixed(2);$("rateFl").textContent=d.fl.toFixed(2);
  $("rateAp").textContent=d.ap.toFixed(1);$("ratePs").textContent=d.ps.toFixed(0);$("rateDu").textContent=d.du.toFixed(0);
- if(!rateFilled){rateFilled=true;$("rateK").value=d.k;$("rateKp").value=d.kp;$("rateKi").value=d.ki;}
+ if(!rateFilled){rateFilled=true;$("rateK").value=d.k;$("rateKp").value=d.kp;$("rateKi").value=d.ki;$("rateTank").value=d.tank;}
+ rateTankG=d.tank;const pc=Math.min(100,Math.floor(d.left/d.tank*100));
+ $("rateLeft").textContent=d.left.toFixed(0)+" of "+d.tank+" gal ("+pc+"%)";$("rateGauge").setAttribute("aria-valuenow",pc);
+ $("rateFill").style.width=pc+"%";$("rateFill").className=pc<10?"bad":pc<20?"warn":"";
  const c=d.cal,p=d.cp+" pulses";if(c===1)rateSaved=false;
  $("rateRun").disabled=c===1;$("rateCalib").disabled=!(c===3&&d.cp>=10);
  $("rateBn").textContent=c===1?"Pump running: "+d.cr+" s left, "+p+".":c===2?"Pump stopped, counting the last pulses...":
@@ -2107,7 +2115,8 @@ async function rateCalibrate(){
 }
 $("t-rate").addEventListener("click",e=>{const b=e.target.closest("button[data-rate]");if(!b)return;const a=b.dataset.rate,v=b.dataset.v;
  if(a==="adj")rateAsk("rate="+(rateG+(+v)));else if(a==="en")rateAsk("en="+v);else if(a==="pins")rateAsk("pins="+v);
- else if(a==="cal")rateAsk("k="+$("rateK").value+"&kp="+$("rateKp").value+"&ki="+$("rateKi").value);
+ else if(a==="cal"){$("rateCalErr").textContent="";rateAsk("k="+$("rateK").value+"&kp="+$("rateKp").value+"&ki="+$("rateKi").value+"&tank="+$("rateTank").value,"rateCalErr");}
+ else if(a==="refill")ask("Reset the tank gauge to full ("+rateTankG+" gal)?").then(ok=>{if(ok)rateAsk("refill=1");});
  else{$("rateCalErr").textContent="";if(a==="calib")rateCalibrate();else rateAsk("calrun="+(a==="run"?1:0),"rateCalErr");}});
 
 // ---- one request at a time to the module, at 1 Hz
