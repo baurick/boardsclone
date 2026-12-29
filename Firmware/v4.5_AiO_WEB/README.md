@@ -40,6 +40,7 @@ One row per day, in short; the details are in the sections of this file (the lin
 
 | Date | What changed |
 |---|---|
+| 28 Dec 2026 | [Rate control](#rate-control): pin assignment and calibration are one card. Calibrate by running the pump 20 s, entering the gallons caught and pressing Calibrate (replaces the bucket test). |
 | 26 Dec 2026 | [Rate control](#rate-control) moves to the main page's **Rate** tab; `/rate` and the applied map are removed (`/api/rate` stays). A bucket test calculates Pulses/gal from gallons caught and minutes timed. |
 | 25 Dec 2026 | The Messages go to [AgOpenWeb's day log](#the-messages-in-agopenwebs-day-log) as they are written (UDP 9991): a whole day is kept there, not the last 60 lines. Both roles. Rates in Hz on the page and in the log. [Rate control](#rate-control): choose who owns pins 2/3/4. |
 | 24 Dec 2026 | Page: no text leaves its card any more. A long value (RTCM corrections, Connections, Machine module, Sprayer) now goes on to the next line ([radio corrections](#radio-corrections-for-an-implements-gps)). |
@@ -1205,6 +1206,18 @@ Rate control always starts **OFF** after power-up; press **System ON** on the ta
 - **Non-Keya steering** restores steering to pins 2/3/4 and pressure input A10 (when enabled in AgOpenWeb), and turns
   the rate-control outputs off. The rate target and calibration remain saved.
 - Keya steering is on CAN and does not use the steering output pins.
+
+**Flow meter calibration** (Pulses/gal), with water:
+
+1. Stop the tractor, autosteer off. Open the section valves and put buckets to catch everything that comes out.
+2. Press **Run pump 20 s**. The pump runs and the valve holds the flow of the target rate at 5 mph, then the pump
+   stops by itself (also if the page is closed). **Stop pump** ends it earlier; the count stays usable.
+3. Enter the gallons caught and press **Calibrate**: Pulses/gal = flow meter pulses / gallons, saved at once.
+4. Run it again to check: pulses / Pulses/gal should match the gallons caught within 2%.
+
+The run is refused while autosteer is engaged, the tractor moves (or its speed is unknown), pressure is 90 psi or more,
+or the pins are given to steering. It stops if the tractor drives off, pressure reaches 90 psi, **System OFF** is
+pressed, or the receiver bridge or a firmware install starts.
 
 ## Autosteer safety
 

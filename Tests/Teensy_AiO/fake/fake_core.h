@@ -509,6 +509,7 @@ struct Device
     float    pwmFreq[NUM_PINS] = {};
     uint32_t toneHz[NUM_PINS] = {};
     std::function<void(uint8_t pin)> onPin;   // the harness's board model sees every output change
+    void (*pinIsr[NUM_PINS])() = {};          // attachInterrupt: a scenario calls it to send a pulse
 
     // serial ports: 0 = USB, 1..8 = Serial1..Serial8
     SerialPort serial[9];

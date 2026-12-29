@@ -1490,7 +1490,8 @@ static void apiNotePost(Client& c, const char* body)
 }
 
 // ---------------------------------------------------------------- rate control (RateControl.ino)
-// The Rate tab of the main page (zWebPage.h) uses it. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki=, pins= (optional).
+// The Rate tab of the main page (zWebPage.h) uses it. GET /api/rate: status. POST /api/rate: rate=, en=, k=, kp=, ki=, pins= (optional),
+// calrun=1/0 (start / stop the 20 s calibration run), calgal= (gallons caught: new Pulses/gal).
 static void apiRateGet(Client& c)
 {
     rcStatusJson(webBuf, sizeof(webBuf));
@@ -1507,12 +1508,19 @@ static bool ratePinChangeMoving()
     return (aogFresh && programKmh() > 0.1f) || (gpsFresh && lastSpeedKmh > 0.1f);
 }
 
+// a calibration run stops if the tractor drives off (RateControl.ino)
+bool rateCalMoving()
+{
+    if (cfg.simMode) return false;
+    return max(lastSpeedKmh, programKmh()) * 0.621371f >= RC_MIN_MPH;
+}
+
 static void apiRatePost(Client& c, const char* body)
 {
-    const char* names[6] = { "rate", "en", "k", "kp", "ki", "pins" };
-    float v[6];
+    const char* names[8] = { "rate", "en", "k", "kp", "ki", "pins", "calrun", "calgal" };
+    float v[8];
     char t[24];
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 8; i++)
     {
         double d;
         v[i] = NAN;
@@ -1526,7 +1534,17 @@ static void apiRatePost(Client& c, const char* body)
         if (autosteerEngaged()) { webSendError(c, 409, "autosteer is engaged - disengage it before changing pin assignment"); return; }
         if (ratePinChangeMoving()) { webSendError(c, 409, "the tractor is moving or its speed is unknown - stop and wait for a fresh zero-speed reading before changing pin assignment"); return; }
     }
+    if (v[6] == 1.0f && rcCal != RC_CAL_RUN)
+    {
+        if (!rc.ratePins) { webSendError(c, 409, "assign pins 2/3/4 to rate control first"); return; }
+        if (autosteerEngaged()) { webSendError(c, 409, "autosteer is engaged - disengage it before calibrating"); return; }
+        if (ratePinChangeMoving()) { webSendError(c, 409, "the tractor is moving or its speed is unknown - stop and wait for a fresh zero-speed reading before calibrating"); return; }
+        if (rcPsi >= RC_PSI_ALARM) { webSendError(c, 409, "pressure too high"); return; }
+    }
     rcApply(v[0], v[1], v[2], v[3], v[4], v[5]);
+    if (v[6] == 1.0f) rcCalStart();
+    else if (v[6] == 0.0f) rcCalStop("Stop pressed");
+    if (!isnan(v[7]) && !rcCalApply(v[7])) { webSendError(c, 409, "no usable calibration run - run the pump, check the flow meter counts pulses, then enter the gallons caught"); return; }
     apiRateGet(c);
 }
 

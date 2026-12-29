@@ -159,6 +159,42 @@ SCENARIO(User::Careful, "careful-pages", "Opens every page of the module's web s
     reportRules(w);
 }
 
+// ---------------------------------------------------------------- rate control: the flow meter calibration run
+SCENARIO(User::Careful, "careful-rate-cal", "Calibrates the flow meter: the pump runs 20 s, then enters the gallons caught", { Kit::PumaCytron, Kit::Um982Keya })
+{
+    World w(kit);
+    w.startUp();
+    Http r = w.http("POST", "/api/rate", "calrun=1");
+    must("cal-steering-pins", r.code == 409, "Refused while pins 2/3/4 belong to steering");
+    w.http("POST", "/api/rate", "pins=1");
+    w.tractor.kmh = 3;
+    w.run(1500);
+    r = w.http("POST", "/api/rate", "calrun=1");
+    must("cal-moving", r.code == 409 && w.aio.dev.level[3] == LOW, "Refused while the tractor moves, pump off");
+    w.tractor.kmh = 0;
+    w.run(1500);
+    r = w.http("POST", "/api/rate", "calrun=1");
+    w.run(500);
+    must("cal-runs", r.code == 200 && w.aio.dev.level[3] == HIGH, "Stopped: the pump runs");
+    for (int i = 0; i < 900; i++) w.aio.dev.pinIsr[38]();
+    w.run(18000);
+    must("cal-still-runs", w.aio.dev.level[3] == HIGH, "Still pumping after 18.5 s");
+    w.run(5000);
+    r = w.http("GET", "/api/rate");
+    must("cal-stops", w.aio.dev.level[3] == LOW && r.json["cal"].num() == 3 && r.json["cp"].num() == 900,
+         "The pump stops by itself after 20 s and the pulses are kept", r.body);
+    r = w.http("POST", "/api/rate", "calgal=1.5");
+    must("cal-applies", r.code == 200 && r.json["k"].num() == 600, "900 pulses and 1.5 gal give 600 pulses/gal", r.body);
+    w.http("POST", "/api/rate", "calrun=1");
+    w.run(2000);
+    w.tractor.kmh = 5;
+    w.run(1500);
+    r = w.http("GET", "/api/rate");
+    must("cal-drive-off", w.aio.dev.level[3] == LOW && r.json["cw"].str() == "the tractor moved",
+         "Driving off stops the run", r.body);
+    reportRules(w);
+}
+
 // ---------------------------------------------------------------- the WiFi bridge: a tablet with no network cable
 SCENARIO(User::Careful, "careful-wifi-bridge", "A tablet with no network cable: AgOpenWeb on the XIAO's own WiFi steers through the XIAO (nothing in the module's network socket)", allKits())
 {

@@ -315,6 +315,7 @@ const char* otaRevertCheck()
 // firmware after this). Does not return.
 void otaRevertInstall()
 {
+    rcStop("firmware install");
     Serial.flush();
     wdtLongTimeout();
     otaQuietIrqs();
@@ -379,6 +380,7 @@ const char* otaFinish(bool force, uint32_t* size)
 // then leaves alone while it erases the rest of the flash.
 void otaInstall(uint32_t size)
 {
+    rcStop("firmware install");
     Serial.flush();
     wdtLongTimeout();                 // the copies take seconds - watchdog timeout 128 s (zSafety.ino)
     otaQuietIrqs();

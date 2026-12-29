@@ -40,6 +40,17 @@ bool rcPumpOn = false;
 uint32_t rcLastLoop = 0, rcLastPulses = 0;
 uint32_t rcLastAog = 0;                   // set in the PGN 254 handler
 
+// Calibration: the pump runs by hand for 20 s, the flow meter pulses are counted, the operator enters the gallons caught
+const uint32_t RC_CAL_MS = 20000;
+const uint32_t RC_CAL_SETTLE_MS = 2000;   // pulses still counted after the pump stops
+const float RC_CAL_MPH = 5.0;             // the valve holds the flow of the target rate at this speed
+const uint32_t RC_CAL_MIN_PULSES = 10;
+const uint8_t RC_CAL_NONE = 0, RC_CAL_RUN = 1, RC_CAL_SETTLE = 2, RC_CAL_DONE = 3;
+uint8_t rcCal = RC_CAL_NONE;
+uint32_t rcCalStartMs = 0, rcCalStopMs = 0, rcCalFrom = 0, rcCalPulses = 0;
+const char *rcCalWhy = "";                // why the run stopped early
+bool rateCalMoving();                     // zWeb.ino
+
 void rcSave() { EEPROM.put(RC_EEPROM_ADDR, rc); }
 
 void rcOnPulse() { rcPulses++; }
@@ -55,6 +66,42 @@ void rcClose() {
 }
 
 bool rcOwnsPins() { return rc.ratePins; }
+
+void rcCalStart() {
+  if (rcCal == RC_CAL_RUN) return;
+  noInterrupts(); rcCalFrom = rcPulses; interrupts();
+  rcCalStartMs = millis();
+  rcCalPulses = 0;
+  rcCalWhy = "";
+  rcInteg = 0;
+  rcCal = RC_CAL_RUN;
+  StatusLog.line("[status] Rate calibration run: pump on for %lu s", (unsigned long)(RC_CAL_MS / 1000));
+}
+
+void rcCalStop(const char *why) {
+  if (rcCal != RC_CAL_RUN) return;
+  rcCal = RC_CAL_SETTLE;
+  rcCalStopMs = millis();
+  rcCalWhy = why;
+  rcTargetGPM = 0;
+  rcClose();
+  if (*why) StatusLog.line("[status] Rate calibration run stopped: %s", why);
+}
+
+// Pump and valve off, before anything that stops the main loop (receiver bridge, firmware install)
+void rcStop(const char *why) {
+  rcCalStop(why);
+  rcClose();
+}
+
+// New Pulses/gal from the pulses of the last calibration run; false = no usable run
+bool rcCalApply(float gal) {
+  if (rcCal != RC_CAL_DONE || rcCalPulses < RC_CAL_MIN_PULSES || !(gal > 0)) return false;
+  rc.pulsesPerGal = rcCalPulses / gal;
+  rcSave();
+  StatusLog.line("[status] Rate calibration: %lu pulses / %.2f gal = %.1f pulses/gal", (unsigned long)rcCalPulses, gal, rc.pulsesPerGal);
+  return true;
+}
 
 static void rcRatePinsSetup() {
   pinMode(RC_PIN_PWM, OUTPUT);
@@ -72,6 +119,7 @@ static void rcAssignPins() {
 void rcSetPinOwner(bool ratePins) {
   if ((bool)rc.ratePins == ratePins) return;
 
+  rcCalStop("pin assignment changed");
   rcClose();
   steerPinsOff();
   rc.ratePins = ratePins;
@@ -97,11 +145,17 @@ float rcApplied() {                       // gal/ac being applied now
 size_t rcStatusJson(char *buf, size_t cap) {
   float mph = gpsSpeed * 0.621371f;
   float applied = rcApplied();
+  uint32_t ran = millis() - rcCalStartMs;
+  uint32_t left = rcCal == RC_CAL_RUN && ran < RC_CAL_MS ? (RC_CAL_MS - ran + 999) / 1000 : 0;
+  noInterrupts(); uint32_t p = rcPulses; interrupts();
+  uint32_t calPulses = rcCal == RC_CAL_RUN || rcCal == RC_CAL_SETTLE ? p - rcCalFrom : rcCalPulses;
   return snprintf(buf, cap,
     "{\"ok\":true,\"gpa\":%.1f,\"en\":%d,\"pins\":%d,\"m\":%d,\"aog\":%d,\"mph\":%.2f,\"tg\":%.3f,\"fl\":%.3f,"
-    "\"ap\":%.1f,\"ps\":%.1f,\"du\":%.0f,\"k\":%.1f,\"kp\":%.2f,\"ki\":%.2f}",
+    "\"ap\":%.1f,\"ps\":%.1f,\"du\":%.0f,\"k\":%.1f,\"kp\":%.2f,\"ki\":%.2f,"
+    "\"cal\":%d,\"cr\":%lu,\"cp\":%lu,\"cw\":\"%s\"}",
     rc.gpa, rc.enabled, rc.ratePins, rcPumpOn, (millis() - rcLastAog) < 1000, mph, rcTargetGPM,
-    rcFlowGPM, applied, rcPsi, rcDuty, rc.pulsesPerGal, rc.kp, rc.ki);
+    rcFlowGPM, applied, rcPsi, rcDuty, rc.pulsesPerGal, rc.kp, rc.ki,
+    rcCal, (unsigned long)left, (unsigned long)calPulses, rcCalWhy);
 }
 
 // The sprayer module's PGN 160 and 161 (source 123), once a second, to the program's UDP 9999 as
@@ -152,7 +206,10 @@ void rcSendAog() {
 void rcApply(float rate, float en, float k, float kp, float ki, float pins) {
   if (!isnan(pins)) rcSetPinOwner(pins > 0.5f);
   if (!isnan(rate)) rc.gpa = constrain(rate, RC_GPA_MIN, RC_GPA_MAX);
-  if (!isnan(en)) rc.enabled = en > 0.5f;
+  if (!isnan(en)) {
+    rc.enabled = en > 0.5f;
+    if (!rc.enabled) rcCalStop("System OFF");
+  }
   if (!isnan(k) && k > 0) rc.pulsesPerGal = k;
   if (!isnan(kp)) rc.kp = constrain(kp, 0, 10);
   if (!isnan(ki)) rc.ki = constrain(ki, 0, 10);
@@ -179,6 +236,11 @@ void rateLoop() {
   float dt = (now - rcLastLoop) / 1000.0f;
   rcLastLoop = now;
 
+  if (rcCal == RC_CAL_SETTLE && now - rcCalStopMs >= RC_CAL_SETTLE_MS) {
+    noInterrupts(); rcCalPulses = rcPulses - rcCalFrom; interrupts();
+    rcCal = RC_CAL_DONE;
+  }
+
   if (!rc.ratePins) {
     rcTargetGPM = 0;
     rcFlowGPM = 0;
@@ -200,7 +262,14 @@ void rateLoop() {
   bool aogOk = (now - rcLastAog) < 1000;
   bool wanted = relay & 0x3F;              // any of sections 1-6 requests product
 
-  if (!(rc.enabled && aogOk && wanted && mph >= RC_MIN_MPH && rcPsi < RC_PSI_ALARM)) {
+  if (rcCal == RC_CAL_RUN) {
+    if (rateCalMoving()) rcCalStop("the tractor moved");
+    else if (rcPsi >= RC_PSI_ALARM) rcCalStop("pressure too high");
+    else if (now - rcCalStartMs >= RC_CAL_MS) rcCalStop("");
+  }
+  bool calRun = rcCal == RC_CAL_RUN;
+
+  if (!calRun && !(rc.enabled && aogOk && wanted && mph >= RC_MIN_MPH && rcPsi < RC_PSI_ALARM)) {
     rcTargetGPM = 0;
     rcClose();
     return;
@@ -208,7 +277,7 @@ void rateLoop() {
 
   digitalWrite(RC_PIN_PUMP, HIGH);
   rcPumpOn = true;
-  rcTargetGPM = rc.gpa * mph * RC_WIDTH_IN / 5940.0f;
+  rcTargetGPM = rc.gpa * (calRun ? RC_CAL_MPH : mph) * RC_WIDTH_IN / 5940.0f;
   float err = rcTargetGPM - rcFlowGPM;
   rcInteg = constrain(rcInteg + err * dt, -2.0f, 2.0f);
   float out = rc.kp * err + rc.ki * rcInteg;   // valve drive, -1..1

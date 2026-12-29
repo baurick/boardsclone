@@ -536,7 +536,7 @@ bool World::outputActive() const
     const auto& d = aio.dev;
     switch (ki.act)
     {
-    case Act::Cytron:  return relayOn() || duty(d, PIN_PWM1) > 0;
+    case Act::Cytron:  return relayOn() || duty(d, ratePins ? 42 : PIN_PWM1) > 0;   // rate control owns pin 2: steering PWM on pad 42
     case Act::Danfoss: return relayOn();
     case Act::IBT2:    return d.mode[PIN_DIR] == OUTPUT && d.level[PIN_DIR] && (duty(d, PIN_PWM1) > 0 || duty(d, PIN_PWM2) > 0);
     case Act::Keya:    return keya.enabled && keya.speedCmd != 0;
@@ -569,7 +569,7 @@ void World::tickSteering(uint64_t)
     case Act::Cytron:
     {
         const bool lock = !t.lockValveFitted || relayOn();
-        const int p = aio.on() ? duty(d, PIN_PWM1) : 0;
+        const int p = aio.on() && !ratePins ? duty(d, PIN_PWM1) : 0;
         if (lock && p > t.deadPwm) dps = t.maxRateDps * (p - t.deadPwm) / span * (d.level[PIN_DIR] ? -1.0f : 1.0f);
         break;
     }

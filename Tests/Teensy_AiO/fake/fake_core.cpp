@@ -155,7 +155,7 @@ void analogReadResolution(unsigned int bits) { readBits = bits; }
 void analogReadAveraging(unsigned int) {}
 void tone(uint8_t pin, uint16_t f, uint32_t) { if (pin < NUM_PINS) cur->toneHz[pin] = f; }
 void noTone(uint8_t pin) { if (pin < NUM_PINS) cur->toneHz[pin] = 0; }
-void attachInterrupt(uint8_t, void (*)(), int) {}
+void attachInterrupt(uint8_t pin, void (*isr)(), int) { if (pin < NUM_PINS) cur->pinIsr[pin] = isr; }
 void detachInterrupt(uint8_t) {}
 static uint32_t rnd = 12345;
 long random(long howbig) { rnd = rnd * 1103515245u + 12345u; return howbig > 0 ? (long)((rnd >> 8) % (uint32_t)howbig) : 0; }

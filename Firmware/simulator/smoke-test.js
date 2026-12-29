@@ -1875,6 +1875,14 @@ async function ratePage(browser, port) {
  await pg.waitForTimeout(1200);
  await expect(pg, what, "#rateM", /^off$/);
  await expect(pg, what, "#rateMph", /^0\.0$/);
+ await pg.click("#rateRun");
+ await expectSoon(pg, what, "#rateBn", /^Pump running: \d+ s left/);
+ await pg.waitForTimeout(1500);
+ await pg.click("#t-rate button.off >> text=Stop pump");
+ await expectSoon(pg, what, "#rateBn", /^Stopped early \(Stop pressed\)\. Counted \d+ pulses/, 8000);
+ await pg.fill("#rateBg", "0,05");
+ await pg.click("#rateCalib");
+ await expectSoon(pg, what, "#rateBn", /^Stopped early.*Saved: Pulses\/gal \d/);
  await pg.click("#t-rate button.sm >> text=Non-Keya steering");
  await expectSoon(pg, what, "#ratePinOwner", /^Non-Keya steering$/);
  await expect(pg, what, "#rateEn", /^OFF \(pins assigned to steering\)$/);

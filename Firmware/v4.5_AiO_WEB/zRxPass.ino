@@ -600,6 +600,7 @@ FLASHMEM const char* rxPassStart(uint8_t port, uint32_t rawBaud)
     rxpUbx[0].st = rxpUbx[1].st = 0;
     rxPassUbxNew();
     while (rxp.ser->available()) rxp.ser->read();
+    rcStop("receiver bridge on");        // rateLoop does not run while the bridge has the loop
     rxp.on = true;
     StatusLog.line("[web] receiver bridge ON, %s port at %lu baud: steering off, no GPS to the program. u-center: port %u (TCP) or %u (RFC 2217)",
                    port == RXCK_GPS2 ? "GPS2" : "GPS", (unsigned long)rawBaud, RXPASS_PORT_RAW, RXPASS_PORT_RFC2217);
